@@ -62,16 +62,29 @@ struct EventTapRevocationDetector {
 ////////////////////
 //// Background probe
 /// Runs every probe on one serial queue, so a busy or stuck main thread cannot delay recovery
-/// and the detector never sees concurrent updates.
-// The timer runs only while `setRunning(true)`; it cancels itself once revocation is confirmed.
+/// and the state never sees concurrent updates.
+// The timer runs only while `setRunning(true)`. Confirmed revocation cancels it for good.
 // `onRevoked` is called once, on the probe queue.
 
 final class EventTapRevocationProbe: @unchecked Sendable {
     private let queue = DispatchQueue(label: "macji.event-tap-revocation-probe", qos: .userInitiated)
     private let isTrusted: @Sendable () -> Bool
     private let onRevoked: @Sendable () -> Void
-    private var detector = EventTapRevocationDetector()
-    private var timer: DispatchSourceTimer?
+
+    private enum State {
+        /// `timer` is nil while no tap is installed.
+        case watching(EventTapRevocationDetector, timer: DispatchSourceTimer?)
+        /// Final, so there is no timer or failure count left to disagree with it.
+        case revoked
+    }
+
+    private enum Event {
+        case timerStarted(DispatchSourceTimer)
+        case timerStopped
+        case probed(trusted: Bool)
+    }
+
+    private var state = State.watching(EventTapRevocationDetector(), timer: nil)
 
     init(isTrusted: @escaping @Sendable () -> Bool, onRevoked: @escaping @Sendable () -> Void) {
         self.isTrusted = isTrusted
@@ -80,12 +93,7 @@ final class EventTapRevocationProbe: @unchecked Sendable {
 
     func setRunning(_ running: Bool) {
         queue.async { [self] in
-            if running {
-                startTimer()
-            } else {
-                stopTimer()
-                detector.send(.stopped)
-            }
+            if running { startTimer() } else { stopTimer() }
         }
     }
 
@@ -96,9 +104,10 @@ final class EventTapRevocationProbe: @unchecked Sendable {
     }
 
     private func probeUntilSettled(ifTrusted: @escaping @MainActor @Sendable () -> Void) {
-        guard !detector.isRevoked else { return }
+        guard case .watching = state else { return }
         let trusted = isTrusted()
-        if detector.send(.probed(trusted: trusted)) { return revoke() }
+        record(trusted: trusted)
+        guard case .watching = state else { return }
         if trusted {
             Task { @MainActor in ifTrusted() }
             return
@@ -107,26 +116,53 @@ final class EventTapRevocationProbe: @unchecked Sendable {
     }
 
     private func startTimer() {
-        guard timer == nil, !detector.isRevoked else { return }
+        guard case .watching(_, timer: nil) = state else { return }
         let timer = DispatchSource.makeTimerSource(queue: queue)
         timer.schedule(deadline: .now() + Timing.revocationProbeInterval, repeating: Timing.revocationProbeInterval)
         timer.setEventHandler { [weak self] in
-            guard let self, !detector.isRevoked else { return }
-            if detector.send(.probed(trusted: isTrusted())) { revoke() }
+            guard let self, case .watching = state else { return }
+            record(trusted: isTrusted())
         }
         timer.resume()
-        self.timer = timer
+        send(.timerStarted(timer))
     }
 
     private func stopTimer() {
+        guard case .watching(_, let timer) = state else { return }
         timer?.cancel()
-        timer = nil
+        send(.timerStopped)
     }
 
-    private func revoke() {
-        stopTimer()
+    /// The one probe that confirms revocation also cancels the timer and reports it.
+    private func record(trusted: Bool) {
+        guard case .watching(_, let timer) = state else { return }
+        send(.probed(trusted: trusted))
+        guard case .revoked = state else { return }
+        timer?.cancel()
         onRevoked()
     }
+
+    ////////////////////
+    //// Transitions
+    /// Every state change goes through here; the callers above run the side effects.
+
+    private func send(_ event: Event) {
+        switch (state, event) {
+        case (.watching(let detector, timer: nil), .timerStarted(let timer)):
+            state = .watching(detector, timer: timer)
+        case (.watching(var detector, _), .timerStopped):
+            detector.send(.stopped)
+            state = .watching(detector, timer: nil)
+        case (.watching(var detector, let timer), .probed(let trusted)):
+            state = detector.send(.probed(trusted: trusted)) ? .revoked : .watching(detector, timer: timer)
+        case (.watching(_, timer: .some), .timerStarted):
+            Log.permissions.debug("Ignored a second probe timer")
+        case (.revoked, _):
+            Log.permissions.debug("Ignored a probe event after revocation")
+        }
+    }
+
+    //////////////////
 }
 
 //// All mutable state is confined to `queue`, which is why `@unchecked Sendable` is safe here.

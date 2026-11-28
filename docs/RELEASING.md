@@ -59,11 +59,12 @@ must be public. Update archives go on GitHub Releases of `mayank-devac/MacJi`.
    ```sh
    scripts/release.py patch      # or minor / major
    ```
-   It checks the certificate and key, archives unsigned, signs every nested component and then the
-   app with `MacJi Release` (hardened runtime), verifies the signatures (no Team ID, designated
-   requirement pinned to the certificate), builds the zip and an unsigned DMG (a signed but
-   unnotarized DMG is blocked when opened, adding a second "Open Anyway"), signs the zip with EdDSA, writes
-   the appcast with the release notes and runs `scripts/verify-update.swift`.
+   It checks the certificate and key, runs `scripts/check.sh` and `scripts/test.sh` (a failure stops
+   it before anything is written; the dry run does this too), archives unsigned, signs every nested
+   component and then the app with `MacJi Release` (hardened runtime), verifies the signatures (no
+   Team ID, designated requirement pinned to the certificate), builds the zip and an unsigned DMG (a
+   signed but unnotarized DMG is blocked when opened, adding a second "Open Anyway"), signs the zip
+   with EdDSA, writes the appcast with the release notes and runs `scripts/verify-update.swift`.
 4. Install the DMG from `.build/release/<version>/` on a Mac (ideally another one): first launch,
    Accessibility, `::` in TextEdit, the picker, Check for Updates.
 5. Run the commands `release.py` printed: commit, tag and push the tag, `gh release create …`, then

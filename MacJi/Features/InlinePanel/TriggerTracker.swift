@@ -75,11 +75,6 @@ struct TriggerTracker {
         return Query(kind: last.kind, trigger: last.trigger, term: String(term))
     }
 
-    /// Characters to delete when replacing "trigger + term" with a glyph.
-    var replacementLength: Int {
-        query.map { $0.trigger.count + $0.term.count } ?? 0
-    }
-
     //// The panel is shown exactly while `query` is non-nil.
     //////////////////
 }

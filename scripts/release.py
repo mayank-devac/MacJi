@@ -4,8 +4,8 @@
 #  MacJi
 #
 #  Created: 2026-11-26
-#  Builds a signed MacJi release: certificate and key checks → version bump → unsigned archive →
-#  sign with "MacJi Release" → verify → zip + DMG → EdDSA sign → appcast → verify-update.
+#  Builds a signed MacJi release: certificate and key checks → check.sh and test.sh → version bump →
+#  unsigned archive → sign with "MacJi Release" → verify → zip + DMG → EdDSA sign → appcast → verify-update.
 #  Stops on the first failure. Never notarizes, pushes, tags or publishes: it prints those commands.
 #  Ported from Octopus: scripts/beta-release.py
 #
@@ -265,6 +265,10 @@ def main():
     output = config.RELEASE_DIR / version
     if output.exists():
         raise ReleaseError(f"{output} already exists. Remove it (scripts/clean.sh) or choose another version.")
+    # Before anything is written, so a failure leaves nothing to clean up.
+    step("Running repo checks and tests")
+    run(config.ROOT / "scripts/check.sh")
+    run(config.ROOT / "scripts/test.sh")
     output.mkdir(parents=True)
     if not args.dry_run:
         run(config.ROOT / "scripts/bump-version.sh", args.bump)

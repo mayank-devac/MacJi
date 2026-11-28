@@ -5,6 +5,7 @@
 //  Created: 2026-11-28
 //  The inline panel's state machine: what the typed keys have opened, what is on screen, and the
 //  effects each event asks the controller to run. A pure value type so transitions are unit-tested.
+//  Ported from Octopus: octopus/UI/MacJi/MacJiController.swift
 //
 
 import AppKit

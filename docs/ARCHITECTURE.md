@@ -80,8 +80,9 @@ key-down in any app
 
 ## State machines
 
-Everything with phases is a `State` enum; changes go through `send(_:)`. Only the panel session
-returns effects, because its key path must decide inside the event tap and act a turn later.
+Everything with phases is an enum. The machines below change only through `send(_:)`. Only the
+panel session returns effects, because its key path must decide inside the event tap and act a turn
+later.
 
 | Machine | States | Owner |
 |---|---|---|
@@ -89,11 +90,13 @@ returns effects, because its key path must decide inside the event tap and act a
 | `InlinePanelModel.State` | empty, listing (search, filter, results, selection, hover, copy) | the panel view |
 | `PickerSession` | closed (when), open (app to hand focus back to) | `EmojiPickerController` |
 | `EventTapRevocationDetector` | trusted, doubted, revoked | `EventTapRevocationProbe` |
+| `EventTapRevocationProbe.State` | watching (detector, timer), revoked (final) | `EventTapPermissionWatch` |
 | `FeedbackSheetPhase` | composing, handed off (outcome, copied) | `FeedbackSheet` |
 
-Smaller lifecycles keep a private `State` beside their `start`/`stop`: `InlineInputMonitor`,
-`StatusItemController`, `AccessibilityPermissionGuide`, `UpdateController`. `LoginItem.Status` and
-the Aliases page's dialog are one enum each.
+Resource lifecycles keep a private `State` and no events: `InlineInputMonitor`,
+`StatusItemController`, `AccessibilityPermissionGuide` and `UpdateController`. Simple view state is
+an enum set directly: `LoginItem.Status`, the Aliases page's dialog, the category bar's hover and
+the permission guide's reset row.
 
 ## Emoji picker
 
@@ -187,16 +190,17 @@ commit; `scripts/sync-from-octopus.sh --table` regenerates the table below.
 | `MacJi/Constants/Strings/PermissionStrings.swift` | [octopus/UI/Permissions/AccessibilityPermissionGuideView.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/Permissions/AccessibilityPermissionGuideView.swift)<br>[octopus/UI/MacJi/MacJiSecureInput.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/MacJi/MacJiSecureInput.swift)<br>[octopus/UI/MacJi/MacJiSecureInputNotifier.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/MacJi/MacJiSecureInputNotifier.swift) |
 | `MacJi/Constants/Strings/PickerStrings.swift` | [octopus/UI/EmojiPicker/EmojiPickerView.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/EmojiPicker/EmojiPickerView.swift)<br>[octopus/UI/EmojiPicker/EmojiPickerModel.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/EmojiPicker/EmojiPickerModel.swift) |
 | `MacJi/Constants/Theme/Palette.swift` | [octopus/Constants/Theme/MenuPalette.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/Constants/Theme/MenuPalette.swift) |
-| `MacJi/Features/EmojiPicker/EmojiPickerCategoryBar.swift` | [octopus/UI/EmojiPicker/EmojiPickerView.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/EmojiPicker/EmojiPickerView.swift) |
 | `MacJi/Features/EmojiPicker/EmojiPickerController.swift` | [octopus/UI/EmojiPicker/EmojiPickerController.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/EmojiPicker/EmojiPickerController.swift) |
 | `MacJi/Features/EmojiPicker/EmojiPickerKeys.swift` | [octopus/UI/EmojiPicker/EmojiPickerKeys.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/EmojiPicker/EmojiPickerKeys.swift) |
 | `MacJi/Features/EmojiPicker/EmojiPickerModel.swift` | [octopus/UI/EmojiPicker/EmojiPickerModel.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/EmojiPicker/EmojiPickerModel.swift) |
 | `MacJi/Features/EmojiPicker/EmojiPickerView.swift` | [octopus/UI/EmojiPicker/EmojiPickerView.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/EmojiPicker/EmojiPickerView.swift) |
-| `MacJi/Features/InlinePanel/InlineInputMonitor.swift` | [octopus/UI/MacJi/MacJiInputMonitor.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/MacJi/MacJiInputMonitor.swift) |
+| `MacJi/Features/EmojiPicker/PickerSession.swift` | [octopus/UI/EmojiPicker/EmojiPickerController.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/EmojiPicker/EmojiPickerController.swift) |
+| `MacJi/Features/InlinePanel/InlineInputMonitor.swift` | [octopus/UI/MacJi/MacJiInputMonitor.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/MacJi/MacJiInputMonitor.swift)<br>[octopus/UI/MacJi/MacJiController.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/MacJi/MacJiController.swift) |
 | `MacJi/Features/InlinePanel/InlinePanelController.swift` | [octopus/UI/MacJi/MacJiController.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/MacJi/MacJiController.swift) |
 | `MacJi/Features/InlinePanel/InlinePanelKeys.swift` | [octopus/UI/MacJi/MacJiKeys.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/MacJi/MacJiKeys.swift) |
 | `MacJi/Features/InlinePanel/InlinePanelModel.swift` | [octopus/UI/MacJi/MacJiModel.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/MacJi/MacJiModel.swift) |
 | `MacJi/Features/InlinePanel/InlinePanelPlacement.swift` | [octopus/UI/MacJi/MacJiPanel.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/MacJi/MacJiPanel.swift) |
+| `MacJi/Features/InlinePanel/InlinePanelSession.swift` | [octopus/UI/MacJi/MacJiController.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/MacJi/MacJiController.swift) |
 | `MacJi/Features/InlinePanel/InlinePanelView.swift` | [octopus/UI/MacJi/MacJiView.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/MacJi/MacJiView.swift) |
 | `MacJi/Features/InlinePanel/InlinePanelWindow.swift` | [octopus/UI/MacJi/MacJiPanel.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/MacJi/MacJiPanel.swift) |
 | `MacJi/Features/InlinePanel/InlineTrigger.swift` | [octopus/UI/MacJi/MacJiSettings.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/MacJi/MacJiSettings.swift) |
@@ -216,6 +220,7 @@ commit; `scripts/sync-from-octopus.sh --table` regenerates the table below.
 | `MacJi/Shared/Glyphs/GlyphGrid.swift` | [octopus/UI/MacJi/MacJiModel.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/MacJi/MacJiModel.swift)<br>[octopus/UI/EmojiPicker/EmojiPickerModel.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/EmojiPicker/EmojiPickerModel.swift) |
 | `MacJi/Shared/Glyphs/GlyphRecents.swift` | [octopus/UI/EmojiPicker/EmojiPickerSettings.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/EmojiPicker/EmojiPickerSettings.swift)<br>[octopus/UI/EmojiPicker/EmojiPickerModel.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/EmojiPicker/EmojiPickerModel.swift) |
 | `MacJi/Shared/Glyphs/GlyphSearch.swift` | [octopus/UI/MacJi/MacJiSearch.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/MacJi/MacJiSearch.swift)<br>[octopus/UI/EmojiPicker/EmojiCatalog.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/EmojiPicker/EmojiCatalog.swift) |
+| `MacJi/Shared/MenuKit/CategoryBar.swift` | [octopus/UI/EmojiPicker/EmojiPickerView.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/EmojiPicker/EmojiPickerView.swift) |
 | `MacJi/Shared/MenuKit/MenuAppearModifier.swift` | [octopus/UI/MenuKit/MenuAppearModifier.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/MenuKit/MenuAppearModifier.swift) |
 | `MacJi/Shared/MenuKit/MenuCardBackground.swift` | [octopus/UI/MenuKit/MenuCardBackground.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/MenuKit/MenuCardBackground.swift) |
 | `MacJi/Shared/MenuKit/MenuGridNavigator.swift` | [octopus/UI/MenuKit/MenuGridNavigator.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/MenuKit/MenuGridNavigator.swift) |

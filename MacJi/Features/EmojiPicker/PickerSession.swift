@@ -5,6 +5,7 @@
 //  Created: 2026-11-28
 //  The picker's state machine: which app gets focus back while the popover is open, and when it
 //  last closed. AppKit stays the authority on whether the popover is visible.
+//  Ported from Octopus: octopus/UI/EmojiPicker/EmojiPickerController.swift
 //
 
 import AppKit

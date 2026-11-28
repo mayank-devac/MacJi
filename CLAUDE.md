@@ -210,13 +210,17 @@ features. They live in `MacJi/Constants/<Kind>/` (`Keys/`, `Strings/`, `Layout/`
 
 ## State machine rule
 
-- Anything with phases is an explicit state machine: one `State` enum whose associated values hold
-  what only that phase has, never a set of booleans and optionals that must agree.
-- State changes go through `send(_:)` with an `Event` enum and a `switch (state, event)`; invalid
-  pairs are listed and ignored or logged there. Events carry typed text, so never log one.
+- Anything with phases is explicit: an enum whose associated values hold what only that phase has,
+  never a set of booleans and optionals that must agree.
+- A machine with rules between its phases changes only through `send(_:)`: an `Event` enum and a
+  `switch (state, event)` that lists invalid pairs and ignores or logs them. Events can carry typed
+  text, so never log one.
+- Two parts that move on their own, where every pairing can happen, are two enums in one type
+  (`InlinePanelSession.Keyboard` and `Screen`), not one enum that repeats each pairing.
 - Side effects stay out of the transition: return effects for the owner to run
   (`InlinePanelSession`), or run them beside `send`.
-- A resource lifecycle with only `start`/`stop` needs the `State` enum, not an `Event` type.
+- A resource lifecycle (a tap, a timer, observers) and simple view state (a dialog, hover, a
+  status read from macOS) need only the enum, no `Event` type.
 - A single independent setting, form field or optional is not a state machine; leave it plain.
 
 ## Folder rule

@@ -21,7 +21,6 @@ struct InlinePanelTests {
 
     @Test func queryFollowsTriggerAndEndsAtSpace() {
         #expect(tracker(typing: "hi ::roc").query == .init(kind: .emoji, trigger: "::", term: "roc"))
-        #expect(tracker(typing: "hi ::roc").replacementLength == 5)
         #expect(tracker(typing: "::").query == nil)
         #expect(tracker(typing: "::roc ").query == nil)
         #expect(tracker(typing: ";;dog", triggers: [.emoji: ";;"]).query?.term == "dog")

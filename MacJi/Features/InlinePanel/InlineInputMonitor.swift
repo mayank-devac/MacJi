@@ -6,7 +6,7 @@
 //  Session event tap that sees every key typed in other apps. It reports key-downs to the
 //  controller, which may consume them while the panel is open; the matching key-up is
 //  consumed too so apps never see half a press. Also reports clicks, which move the caret.
-//  Ported from Octopus: octopus/UI/MacJi/MacJiInputMonitor.swift
+//  Ported from Octopus: octopus/UI/MacJi/MacJiInputMonitor.swift, octopus/UI/MacJi/MacJiController.swift
 //
 
 import AppKit

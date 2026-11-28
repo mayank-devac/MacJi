@@ -247,6 +247,7 @@ MacJiTests/ — Swift Testing suites, mirroring MacJi/
       GlyphDataTests.swift — catalog search, ranking, recents
     Permissions/ — permission tests
       EventTapRevocationDetectorTests.swift — revocation needs consecutive failures
+      EventTapRevocationProbeTests.swift — revokes once and stops for good, retries before re-enabling, timer start and stop
       SecureInputTests.swift — reads the Secure Input holder from the console session only
     TextAliases/ — custom alias tests
       CustomTextAliasTests.swift — validation, storage that keeps unreadable entries, overriding a built-in
