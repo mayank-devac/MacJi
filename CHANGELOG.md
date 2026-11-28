@@ -6,6 +6,8 @@ Write notes under **Unreleased**; `scripts/bump-version.sh` moves them under a d
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-11-28
+
 ### Fixed
 - ⌨️ A key typed straight after a text alias, or after Return in the panel, no longer gets in
   front of the replacement. Return can still be overtaken if the panel hasn't caught up with your

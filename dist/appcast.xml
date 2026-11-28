@@ -6,6 +6,18 @@
     <description>Signed MacJi updates.</description>
     <language>en</language>
     <item>
+      <title>MacJi 0.4.1</title>
+      <pubDate>Sat, 28 Nov 2026 18:12:03 GMT</pubDate>
+      <sparkle:version>6</sparkle:version>
+      <sparkle:shortVersionString>0.4.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.6</sparkle:minimumSystemVersion>
+      <description sparkle:format="plain-text">### Fixed
+- ⌨️ A key typed straight after a text alias, or after Return in the panel, no longer gets in
+  front of the replacement. Return can still be overtaken if the panel hasn't caught up with your
+  typing.</description>
+      <enclosure url="https://github.com/mayank-devac/MacJi/releases/download/v0.4.1/MacJi-0.4.1.zip" length="2480075" type="application/octet-stream" sparkle:edSignature="hwRuysmZhnohBjklXVdUzS9H9osa33ihKveSbh6kA5KZ0mBm9s6DUMDjeMaY78q9mQUHovFyILLxU7F35bJvCw==" />
+    </item>
+    <item>
       <title>MacJi 0.4.0</title>
       <pubDate>Fri, 27 Nov 2026 11:11:19 GMT</pubDate>
       <sparkle:version>5</sparkle:version>
