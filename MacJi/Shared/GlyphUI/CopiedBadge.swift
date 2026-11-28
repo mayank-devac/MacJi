@@ -9,13 +9,19 @@
 
 import SwiftUI
 
+/// One successful copy. A new ID shows the badge again, even for the same glyph.
+struct CopyReceipt: Equatable {
+    let id = UUID()
+    let glyph: Glyph
+}
+
 struct CopiedBadge: View {
-    let glyph: Glyph?
+    let glyph: Glyph
 
     var body: some View {
         HStack(spacing: EmojiUIMetrics.badgeSpacing) {
             Image(systemName: SymbolNames.copied).foregroundStyle(Palette.copiedCheck)
-            Text(GlyphStrings.copied(glyph?.text ?? ""))
+            Text(GlyphStrings.copied(glyph.text))
         }
         .font(.system(size: EmojiUIMetrics.badgeFontSize, weight: .medium))
         .padding(.horizontal, EmojiUIMetrics.badgeHorizontalPadding)
@@ -31,35 +37,36 @@ struct CopiedBadge: View {
 
 ////////////////////
 //// Timed badge
-/// Each new `copyCount` shows the badge and restarts its timer, so copying twice in a row
-/// never hides the second badge early. A new `presentationID` hides any badge left from before.
+/// Each new receipt shows the badge and restarts its timer, so copying twice in a row never
+/// hides the second badge early. No receipt hides any badge left from before.
 
 private struct CopiedBadgeModifier: ViewModifier {
-    let copyCount: Int
-    let glyph: Glyph?
-    let presentationID: Int
-    @State private var isShown = false
+    let receipt: CopyReceipt?
+    /// The copy being shown; nil while the badge is hidden.
+    @State private var shown: CopyReceipt?
 
     func body(content: Content) -> some View {
         content
             .overlay(alignment: .bottom) {
-                if isShown { CopiedBadge(glyph: glyph) }
+                if let shown { CopiedBadge(glyph: shown.glyph) }
             }
-            .task(id: copyCount) { await flash() }
-            .onChange(of: presentationID) { isShown = false }
+            .task(id: receipt?.id) { await flash() }
     }
 
     private func flash() async {
-        guard copyCount > 0 else { return }
-        withAnimation(PanelMotion.badgeIn) { isShown = true }
+        guard let receipt else {
+            shown = nil
+            return
+        }
+        withAnimation(PanelMotion.badgeIn) { shown = receipt }
         guard (try? await Task.sleep(for: PanelMotion.badgeVisible)) != nil else { return }
-        withAnimation(PanelMotion.badgeOut) { isShown = false }
+        withAnimation(PanelMotion.badgeOut) { shown = nil }
     }
 }
 
 extension View {
-    func copiedBadge(copyCount: Int, glyph: Glyph?, presentationID: Int) -> some View {
-        modifier(CopiedBadgeModifier(copyCount: copyCount, glyph: glyph, presentationID: presentationID))
+    func copiedBadge(_ receipt: CopyReceipt?) -> some View {
+        modifier(CopiedBadgeModifier(receipt: receipt))
     }
 }
 

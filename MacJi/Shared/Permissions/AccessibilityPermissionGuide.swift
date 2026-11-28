@@ -16,9 +16,12 @@ import SwiftUI
 final class AccessibilityPermissionGuide {
     static let shared = AccessibilityPermissionGuide()
 
-    private var panel: NSPanel?
-    private var timer: Timer?
-    private var openedAt = Date.distantPast
+    private enum State {
+        case closed
+        case guiding(panel: NSPanel, timer: Timer, openedAt: Date)
+    }
+
+    private var state = State.closed
 
     private init() {}
 
@@ -32,21 +35,23 @@ final class AccessibilityPermissionGuide {
         NSWorkspace.shared.open(AppLinks.accessibilitySettings)
         guard !AXIsProcessTrusted() else { return }
 
-        openedAt = Date()
-        if panel == nil { panel = makePanel() }
-        if timer == nil {
-            timer = Timer.scheduledTimer(withTimeInterval: Timing.guidePollInterval, repeats: true) { [weak self] _ in
+        switch state {
+        case .closed:
+            let timer = Timer.scheduledTimer(withTimeInterval: Timing.guidePollInterval, repeats: true) { [weak self] _ in
                 MainActor.assumeIsolated { self?.tick() }
             }
+            state = .guiding(panel: makePanel(), timer: timer, openedAt: Date())
+        case .guiding(let panel, let timer, _):
+            state = .guiding(panel: panel, timer: timer, openedAt: Date())
         }
         tick()
     }
 
     func close() {
-        timer?.invalidate()
-        timer = nil
-        panel?.orderOut(nil)
-        panel = nil
+        guard case .guiding(let panel, let timer, _) = state else { return }
+        state = .closed
+        timer.invalidate()
+        panel.orderOut(nil)
     }
 
     //// The guide lives only while System Settings is running and access is missing.
@@ -74,15 +79,15 @@ final class AccessibilityPermissionGuide {
     // Which pane is showing cannot be detected: window titles need Screen Recording permission.
 
     private func tick() {
+        guard case .guiding(let panel, _, let openedAt) = state else { return }
         if AXIsProcessTrusted() { close(); return }
 
         let settingsApps = NSRunningApplication.runningApplications(withBundleIdentifier: AppLinks.systemSettingsBundleID)
         if settingsApps.isEmpty {
-            if Date().timeIntervalSince(openedAt) > Timing.guideLaunchGrace { close() } else { panel?.orderOut(nil) }
+            if Date().timeIntervalSince(openedAt) > Timing.guideLaunchGrace { close() } else { panel.orderOut(nil) }
             return
         }
 
-        guard let panel else { return }
         guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier == AppLinks.systemSettingsBundleID,
               let window = settingsWindowFrame(pids: Set(settingsApps.map(\.processIdentifier))),
               let screen = Self.screen(containingMostOf: window) else {

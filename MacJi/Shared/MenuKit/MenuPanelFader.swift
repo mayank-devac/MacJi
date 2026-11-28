@@ -17,7 +17,6 @@ import AppKit
 @MainActor
 final class MenuPanelFader {
     private var generation = 0
-    private(set) var isFading = false
 
     func fadeOut(_ panel: NSPanel, completion: @escaping @MainActor () -> Void) {
         generation += 1
@@ -26,7 +25,6 @@ final class MenuPanelFader {
             finish(panel, completion: completion)
             return
         }
-        isFading = true
         panel.ignoresMouseEvents = true
         NSAnimationContext.runAnimationGroup { context in
             context.duration = PanelMotion.fadeOutDuration
@@ -43,13 +41,11 @@ final class MenuPanelFader {
     /// Call before showing the panel again.
     func cancel(_ panel: NSPanel) {
         generation += 1
-        isFading = false
         panel.alphaValue = 1
         panel.ignoresMouseEvents = false
     }
 
     private func finish(_ panel: NSPanel, completion: @MainActor () -> Void) {
-        isFading = false
         panel.orderOut(nil)
         panel.alphaValue = 1
         panel.ignoresMouseEvents = false

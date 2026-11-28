@@ -20,23 +20,8 @@ struct FeedbackSheet: View {
     /// Called when the user closes the sheet with Done after sending, so the draft can be cleared.
     let onSent: () -> Void
 
-    ////////////////////
-    //// After Send Email or Open on GitHub
-    /// An app taking the link proves nothing about the draft: a browser set as the mail app can
-    /// open an empty page. So the sheet never clears or closes itself; it says where the link
-    /// went and offers the message to copy.
-
-    enum Outcome: Equatable {
-        case none
-        case opened(in: String)
-        case failed
-    }
-
-    //////////////////
-
     @Environment(\.dismiss) private var dismiss
-    @State private var outcome = Outcome.none
-    @State private var copied = false
+    @State private var phase = FeedbackSheetPhase.composing
 
     private var report: FeedbackReport {
         FeedbackReport(kind: kind, message: message, details: includesDetails ? details : nil)
@@ -58,7 +43,7 @@ struct FeedbackSheet: View {
         .frame(width: SettingsMetrics.feedbackWidth, height: SettingsMetrics.feedbackHeight)
         .onChange(of: message) { _, new in
             if new.count > Limits.feedbackMaxLength { message = String(new.prefix(Limits.feedbackMaxLength)) }
-            copied = false
+            phase.send(.messageEdited)
         }
     }
 
@@ -126,15 +111,7 @@ struct FeedbackSheet: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 }
-                switch outcome {
-                case .none:
-                    EmptyView()
-                case .opened(let app):
-                    SettingsHint(text: FeedbackStrings.opened(in: app), symbol: SymbolNames.granted)
-                case .failed:
-                    SettingsHint(text: FeedbackStrings.openFailed(emailAddress),
-                                 symbol: SymbolNames.attention, tint: Palette.attention)
-                }
+                if case .handedOff(let outcome, _) = phase { hint(for: outcome) }
             }
             .textSelection(.enabled)
         } header: {
@@ -144,12 +121,24 @@ struct FeedbackSheet: View {
 
     //////////////////
 
+    @ViewBuilder
+    private func hint(for outcome: FeedbackSheetPhase.Outcome) -> some View {
+        switch outcome {
+        case .opened(let app):
+            SettingsHint(text: FeedbackStrings.opened(in: app), symbol: SymbolNames.granted)
+        case .failed:
+            SettingsHint(text: FeedbackStrings.openFailed(emailAddress),
+                         symbol: SymbolNames.attention, tint: Palette.attention)
+        }
+    }
+
     private var buttons: some View {
         HStack {
-            if outcome == .none {
+            switch phase {
+            case .composing:
                 Button(FeedbackStrings.cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-            } else {
+            case .handedOff(_, let copied):
                 Button(FeedbackStrings.done) {
                     onSent()
                     dismiss()
@@ -178,18 +167,18 @@ struct FeedbackSheet: View {
 
     private func open(_ url: URL?) {
         guard let url, NSWorkspace.shared.open(url) else {
-            outcome = .failed
+            phase.send(.openFailed)
             return
         }
         let app = NSWorkspace.shared.urlForApplication(toOpen: url)
             .map { FileManager.default.displayName(atPath: $0.path) }
-        outcome = .opened(in: app ?? FeedbackStrings.unknownApp)
+        phase.send(.opened(in: app ?? FeedbackStrings.unknownApp))
     }
 
     //// The mail app when there is a real one, otherwise Gmail's compose page in the browser.
     private func sendEmail() {
         guard let mailto = report.emailURL(to: emailAddress) else {
-            outcome = .failed
+            phase.send(.openFailed)
             return
         }
         switch FeedbackMailRoute.current(for: mailto) {
@@ -201,7 +190,7 @@ struct FeedbackSheet: View {
     //// The message with any technical details, exactly as the draft carries it.
     private func copyMessage() {
         NSPasteboard.general.clearContents()
-        copied = NSPasteboard.general.setString(report.body, forType: .string)
+        phase.send(.copied(NSPasteboard.general.setString(report.body, forType: .string)))
     }
 
     //////////////////

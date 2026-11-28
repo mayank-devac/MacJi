@@ -17,20 +17,42 @@ import Foundation
 
 struct EventTapRevocationDetector {
     static let requiredFailures = 2
-    private(set) var failures = 0
-    private(set) var isRevoked = false
 
-    /// Returns true exactly once: on the probe that confirms revocation.
-    mutating func record(trusted: Bool) -> Bool {
-        guard !isRevoked else { return false }
-        failures = trusted ? 0 : failures + 1
-        isRevoked = failures >= Self.requiredFailures
+    enum State: Equatable {
+        case trusted
+        /// Failed probes in a row, fewer than `requiredFailures`.
+        case doubted(failures: Int)
+        case revoked
+    }
+
+    enum Event {
+        case probed(trusted: Bool)
+        /// Probing stopped, so a pending doubt no longer counts.
+        case stopped
+    }
+
+    private(set) var state = State.trusted
+
+    var isRevoked: Bool { state == .revoked }
+
+    /// Returns true exactly once: for the probe that confirms revocation.
+    @discardableResult
+    mutating func send(_ event: Event) -> Bool {
+        switch (state, event) {
+        case (.revoked, _):
+            return false
+        case (_, .probed(trusted: true)), (_, .stopped):
+            state = .trusted
+        case (.trusted, .probed(trusted: false)):
+            state = Self.state(afterFailures: 1)
+        case (.doubted(let failures), .probed(trusted: false)):
+            state = Self.state(afterFailures: failures + 1)
+        }
         return isRevoked
     }
 
-    mutating func reset() {
-        guard !isRevoked else { return }
-        failures = 0
+    private static func state(afterFailures failures: Int) -> State {
+        failures < requiredFailures ? .doubted(failures: failures) : .revoked
     }
 }
 
@@ -58,7 +80,12 @@ final class EventTapRevocationProbe: @unchecked Sendable {
 
     func setRunning(_ running: Bool) {
         queue.async { [self] in
-            if running { startTimer() } else { stopTimer(); detector.reset() }
+            if running {
+                startTimer()
+            } else {
+                stopTimer()
+                detector.send(.stopped)
+            }
         }
     }
 
@@ -71,7 +98,7 @@ final class EventTapRevocationProbe: @unchecked Sendable {
     private func probeUntilSettled(ifTrusted: @escaping @MainActor @Sendable () -> Void) {
         guard !detector.isRevoked else { return }
         let trusted = isTrusted()
-        if detector.record(trusted: trusted) { return revoke() }
+        if detector.send(.probed(trusted: trusted)) { return revoke() }
         if trusted {
             Task { @MainActor in ifTrusted() }
             return
@@ -85,7 +112,7 @@ final class EventTapRevocationProbe: @unchecked Sendable {
         timer.schedule(deadline: .now() + Timing.revocationProbeInterval, repeating: Timing.revocationProbeInterval)
         timer.setEventHandler { [weak self] in
             guard let self, !detector.isRevoked else { return }
-            if detector.record(trusted: isTrusted()) { revoke() }
+            if detector.send(.probed(trusted: isTrusted())) { revoke() }
         }
         timer.resume()
         self.timer = timer

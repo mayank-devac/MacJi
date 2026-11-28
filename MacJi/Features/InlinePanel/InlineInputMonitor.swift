@@ -5,7 +5,7 @@
 //  Created: 2026-11-26
 //  Session event tap that sees every key typed in other apps. It reports key-downs to the
 //  controller, which may consume them while the panel is open; the matching key-up is
-//  consumed too so apps never see half a press.
+//  consumed too so apps never see half a press. Also reports clicks, which move the caret.
 //  Ported from Octopus: octopus/UI/MacJi/MacJiInputMonitor.swift
 //
 
@@ -15,23 +15,26 @@ import AppKit
 final class InlineInputMonitor {
     /// Return true to keep the key from the app.
     var onKeyDown: (_ keyCode: UInt16, _ modifiers: NSEvent.ModifierFlags, _ characters: String) -> Bool = { _, _, _ in false }
-    /// The tap was disabled by macOS; any typed-text state is now stale.
+    /// Any typed-text state is now stale: macOS disabled the tap, or a click may have moved the caret.
     var onInterrupted: () -> Void = {}
 
-    private var tap: CFMachPort?
-    private var source: CFRunLoopSource?
-    private var consumedKeyUps: Set<UInt16> = []
+    /// The tap, its run-loop source and the click monitor live and die together.
+    private enum State {
+        case stopped
+        case listening(tap: CFMachPort, source: CFRunLoopSource, clickMonitor: Any?)
+    }
 
-    var isRunning: Bool { tap != nil }
+    private var state = State.stopped
+    private var consumedKeyUps: Set<UInt16> = []
 
     ////////////////////
     //// Install and remove the tap
     /// The tap only exists while the inline panel is on and Accessibility is granted, and it
     /// registers with EventTapPermissionWatch so a revoked grant can never leave it blocking keys.
+    // Starting while listening does nothing. Global monitors never see clicks in MacJi's own panel.
 
-    func start() -> Bool {
-        if tap != nil { return true }
-        guard AXIsProcessTrusted() else { return false }
+    func start() {
+        guard case .stopped = state, AXIsProcessTrusted() else { return }
         let mask = (CGEventMask(1) << CGEventType.keyDown.rawValue) | (CGEventMask(1) << CGEventType.keyUp.rawValue)
         guard let tap = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap,
             options: .defaultTap, eventsOfInterest: mask, callback: { _, type, event, context in
@@ -42,28 +45,31 @@ final class InlineInputMonitor {
                 return consume ? nil : Unmanaged.passUnretained(event)
             }, userInfo: Unmanaged.passUnretained(self).toOpaque()) else {
             Log.inlinePanel.error("Event tap could not be created")
-            return false
+            return
         }
         guard let source = CFMachPortCreateRunLoopSource(nil, tap, 0) else {
             CFMachPortInvalidate(tap)
-            return false
+            return
         }
-        self.tap = tap
-        self.source = source
+        let clicks: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+        let clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: clicks) { [weak self] _ in
+            MainActor.assumeIsolated { self?.onInterrupted() }
+        }
+        state = .listening(tap: tap, source: source, clickMonitor: clickMonitor)
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
         CGEvent.tapEnable(tap: tap, enable: true)
         EventTapPermissionWatch.shared.tapInstalled(by: self) { [weak self] in self?.stop() }
-        return true
     }
 
     func stop() {
+        guard case .listening(let tap, let source, let clickMonitor) = state else { return }
+        state = .stopped
         consumedKeyUps = []
         EventTapPermissionWatch.shared.tapRemoved(by: self)
-        if let tap { CGEvent.tapEnable(tap: tap, enable: false) }
-        if let source { CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes) }
-        if let tap { CFMachPortInvalidate(tap) }
-        tap = nil
-        source = nil
+        CGEvent.tapEnable(tap: tap, enable: false)
+        CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes)
+        CFMachPortInvalidate(tap)
+        if let clickMonitor { NSEvent.removeMonitor(clickMonitor) }
     }
 
     //////////////////
@@ -81,7 +87,7 @@ final class InlineInputMonitor {
             onInterrupted()
             // An untrusted tap blocks keys system-wide, so re-enable only once trust is confirmed.
             EventTapPermissionWatch.shared.tapDisabled { [weak self] in
-                if let tap = self?.tap { CGEvent.tapEnable(tap: tap, enable: true) }
+                if case .listening(let tap, _, _) = self?.state { CGEvent.tapEnable(tap: tap, enable: true) }
             }
             return false
         }

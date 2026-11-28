@@ -19,9 +19,7 @@ final class EmojiPickerController: NSObject, NSPopoverDelegate {
     private let model: EmojiPickerModel
     private let anchorWindow = PopoverAnchorWindow()
     private var keyMonitor: Any?
-    /// The app that was frontmost before opening, so Return can hand focus back for ⌘V.
-    private var previousApp: NSRunningApplication?
-    private var closedAt = Date.distantPast
+    private var session = PickerSession.closed(at: .distantPast)
 
     init(recents: GlyphRecents) {
         model = EmojiPickerModel(recents: recents)
@@ -70,12 +68,10 @@ final class EmojiPickerController: NSObject, NSPopoverDelegate {
     //// Open and close
     /// From the menu-bar icon the popover hangs under the icon; with the icon hidden it points at
     /// a screen rect (the caret, else the pointer) through an invisible anchor window.
-    // A transient popover closes on the mouse-down of a click on its own icon, and the icon's
-    // action then fires on mouse-up; the short reopen guard turns that click into a plain close.
 
     func toggle(relativeTo view: NSView) {
         if popover.isShown { close(); return }
-        guard Date().timeIntervalSince(closedAt) > Timing.popoverReopenGuard else { return }
+        guard session.allowsReopenByIconClick(at: Date()) else { return }
         show(relativeTo: view)
     }
 
@@ -91,7 +87,7 @@ final class EmojiPickerController: NSObject, NSPopoverDelegate {
 
     private func show(relativeTo view: NSView) {
         let frontmost = NSWorkspace.shared.frontmostApplication
-        previousApp = frontmost == NSRunningApplication.current ? nil : frontmost
+        session.send(.opened(over: frontmost == NSRunningApplication.current ? nil : frontmost))
         model.prepareForOpen()
         // An accessory app must activate for the search field to receive typing.
         NSApp.activate()
@@ -101,13 +97,13 @@ final class EmojiPickerController: NSObject, NSPopoverDelegate {
 
     /// Focus stays with MacJi, so the previous app is not reactivated over Settings.
     private func openSettings() {
-        previousApp = nil
+        session.send(.keptFocus)
         close()
         onOpenSettings()
     }
 
     func popoverDidClose(_ notification: Notification) {
-        closedAt = Date()
+        session.send(.didClose(at: Date()))
         anchorWindow.hide()
     }
 
@@ -149,9 +145,10 @@ final class EmojiPickerController: NSObject, NSPopoverDelegate {
     }
 
     private func closeRestoringFocus() {
+        // Taken before closing: the session forgets the app once the popover has closed.
+        let previous = session.send(.handedBackFocus)
         close()
-        previousApp?.activate()
-        previousApp = nil
+        previous?.activate()
     }
 
     //////////////////

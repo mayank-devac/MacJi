@@ -16,8 +16,13 @@ import Sparkle
 final class UpdateController: ObservableObject {
     private let driverDelegate = BackgroundAppUpdateDriver()
     private let controller: SPUStandardUpdaterController
-    private var observations: [NSKeyValueObservation] = []
-    private var didStart = false
+    private enum State {
+        case idle
+        case starting
+        case observing([NSKeyValueObservation])
+    }
+
+    private var state = State.idle
 
     @Published private(set) var canCheckForUpdates = false
     @Published private(set) var automaticallyChecks: Bool
@@ -36,18 +41,18 @@ final class UpdateController: ObservableObject {
     // SPUUpdater is main-actor bound and posts its KVO changes on the main thread.
 
     func start() {
-        guard !didStart else { return }
-        didStart = true
+        guard case .idle = state else { return }
+        state = .starting
         controller.startUpdater()
         let updater = controller.updater
-        observations = [
+        state = .observing([
             updater.observe(\.canCheckForUpdates, options: [.initial, .new]) { [weak self] updater, _ in
                 MainActor.assumeIsolated { self?.canCheckForUpdates = updater.canCheckForUpdates }
             },
             updater.observe(\.lastUpdateCheckDate, options: [.initial, .new]) { [weak self] updater, _ in
                 MainActor.assumeIsolated { self?.lastCheckDate = updater.lastUpdateCheckDate }
             },
-        ]
+        ])
         automaticallyChecks = updater.automaticallyChecksForUpdates
     }
 

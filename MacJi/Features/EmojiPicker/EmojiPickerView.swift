@@ -134,7 +134,7 @@ struct EmojiPickerView: View {
         .overlay {
             if model.groups.isEmpty { emptyState }
         }
-        .copiedBadge(copyCount: model.copyCount, glyph: model.lastCopied, presentationID: model.openCount)
+        .copiedBadge(model.lastCopy)
     }
 
     //////////////////

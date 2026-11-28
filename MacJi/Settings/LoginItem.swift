@@ -13,10 +13,19 @@ import ServiceManagement
 
 @MainActor
 final class LoginItem: ObservableObject {
-    @Published private(set) var isEnabled = false
-    /// Registered, but waiting for the user's approval in System Settings › Login Items.
-    @Published private(set) var needsApproval = false
+    enum Status: Equatable {
+        case off
+        /// Registered, but waiting for the user's approval in System Settings › Login Items.
+        case awaitingApproval
+        case on
+    }
+
+    @Published private(set) var status = Status.off
+    /// Why the last change failed; the status beside it is still the real one.
     @Published private(set) var errorMessage: String?
+
+    var isEnabled: Bool { status != .off }
+    var needsApproval: Bool { status == .awaitingApproval }
 
     ////////////////////
     //// Status and changes
@@ -24,9 +33,11 @@ final class LoginItem: ObservableObject {
     // opens and after every change.
 
     func refresh() {
-        let status = SMAppService.mainApp.status
-        isEnabled = status == .enabled || status == .requiresApproval
-        needsApproval = status == .requiresApproval
+        status = switch SMAppService.mainApp.status {
+        case .enabled: .on
+        case .requiresApproval: .awaitingApproval
+        default: .off
+        }
     }
 
     func setEnabled(_ enabled: Bool) {

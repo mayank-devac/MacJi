@@ -18,13 +18,21 @@ final class StatusItemController: NSObject {
     /// The icon was shown or hidden, including by the user ⌘-dragging it out of the menu bar.
     var onVisibilityChanged: (Bool) -> Void = { _ in }
 
-    private var item: NSStatusItem?
-    private var visibilityObservation: NSKeyValueObservation?
+    private enum State {
+        case removed
+        case installed(NSStatusItem, visibility: NSKeyValueObservation)
+    }
+
+    private var state = State.removed
     private lazy var menu = makeMenu()
 
     /// The icon's button while it is shown; the picker hangs under it.
     var visibleButton: NSStatusBarButton? {
         item?.isVisible == true ? item?.button : nil
+    }
+
+    private var item: NSStatusItem? {
+        if case .installed(let item, _) = state { item } else { nil }
     }
 
     ////////////////////
@@ -34,7 +42,7 @@ final class StatusItemController: NSObject {
     // how to get back. Our stored setting wins over AppKit's own remembered visibility.
 
     func start(visible: Bool) {
-        guard item == nil else { return }
+        guard case .removed = state else { return }
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.autosaveName = PreferenceKeys.statusItemAutosave
         item.behavior = .removalAllowed
@@ -48,11 +56,11 @@ final class StatusItemController: NSObject {
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         }
         item.isVisible = visible
-        self.item = item
-        visibilityObservation = item.observe(\.isVisible, options: [.new]) { [weak self] _, change in
+        let observation = item.observe(\.isVisible, options: [.new]) { [weak self] _, change in
             let visible = change.newValue ?? true
             Task { @MainActor in self?.onVisibilityChanged(visible) }
         }
+        state = .installed(item, visibility: observation)
     }
 
     //// The observer is added after applying the setting, so AppKit's restore can't flip it.
@@ -64,9 +72,10 @@ final class StatusItemController: NSObject {
     }
 
     func stop() {
-        visibilityObservation = nil
-        if let item { NSStatusBar.system.removeStatusItem(item) }
-        item = nil
+        guard case .installed(let item, let visibility) = state else { return }
+        state = .removed
+        visibility.invalidate()
+        NSStatusBar.system.removeStatusItem(item)
     }
 
     ////////////////////

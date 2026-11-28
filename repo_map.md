@@ -8,6 +8,7 @@ descriptions; `scripts/check.sh` fails when the tree and the disk disagree.
 
 | I want to change… | File |
 |---|---|
+| What a panel key, click or interruption does | `MacJi/Features/InlinePanel/InlinePanelSession.swift` |
 | Trigger defaults (`::`, `##`, blank emoticon trigger) or their rules | `MacJi/Constants/Keys/PreferenceKeys.swift` (`PreferenceDefaults`), `MacJi/Features/InlinePanel/InlineTrigger.swift` |
 | Emoticon autocomplete rules (deny list, minimum length) | `MacJi/Features/InlinePanel/EmoticonAutocomplete.swift`, `MacJi/Constants/Limits/Limits.swift` |
 | Symbol or emoticon categories and their icons | `MacJi/Shared/Glyphs/SymbolCategory.swift`, `MacJi/Shared/Glyphs/EmoticonCategory.swift` (match the data scripts) |
@@ -108,17 +109,19 @@ MacJi/ — the app target (synchronised folder: new files are picked up automati
       EmojiPickerKeys.swift — key presses → picker actions, ⌘1–⌘3 for tabs
       EmojiPickerModel.swift — tab, search text, per-tab category, selection, recents grouping
       EmojiPickerView.swift — search field, tabs, category bar, grid and footer
+      PickerSession.swift — state machine: the app to hand focus back to, and the reopen guard after a close
       PickerTab.swift — the picker tabs (Emoji, Symbols, Emoticons): title, placeholder, columns
       PopoverAnchorWindow.swift — invisible anchor so the popover opens without the menu-bar icon
     InlinePanel/ — the `::term` panel
       EmoticonAutocomplete.swift — the typed run that starts an emoticon (“^_”), its rules and Esc dismissal
-      InlineInputMonitor.swift — session event tap; reports key-downs, consumes panel keys
+      InlineInputMonitor.swift — session event tap; reports key-downs and clicks, consumes panel keys
       InlinePanelConfiguration.swift — enabled triggers, ranking and autocomplete length forwarded by the composition root
-      InlinePanelController.swift — trigger and autocomplete sessions, key handling, insert/copy, panel visibility
+      InlinePanelController.swift — typed text, key handling in the tap, and running the session's effects (insert/copy, panel)
       InlinePanelKeys.swift — key presses → panel actions and typed-buffer input
       InlinePanelKind.swift — the three inline panels (emoji, symbols, emoticons) and their default triggers
-      InlinePanelModel.swift — open panel and search, ranked results, filter, selection, hover, copy feedback
+      InlinePanelModel.swift — listing state machine: search, ranked results, filter, selection, hover, copy feedback
       InlinePanelPlacement.swift — where the panel opens (under the caret, flips above)
+      InlinePanelSession.swift — state machine: keyboard and screen states, events, and the effects the controller runs
       InlinePanelView.swift — header, filters, grid or emoticon rows, and footer of the panel
       InlinePanelWindow.swift — non-activating floating panel that never takes focus
       InlineTrigger.swift — trigger validation (incl. no trigger containing another) and its reasons
@@ -147,6 +150,7 @@ MacJi/ — the app target (synchronised folder: new files are picked up automati
       FeedbackMailRoute.swift — Send Email's target: the mail app, or Gmail when the email reader is a browser
       FeedbackReport.swift — kind + message (+ details) as a mailto draft, a Gmail draft or a prefilled GitHub issue form
       FeedbackSheet.swift — kind, message, Include technical details, What will be sent, Email / GitHub
+      FeedbackSheetPhase.swift — state machine: composing, or handed off (outcome, message copied)
     LoginItem.swift — SMAppService wrapper with real status and errors
     Pages/ — Settings pages that slide in over the main Form
       AliasEditorSheet.swift — add or edit one of your aliases: name, group, + spellings, + outputs, live validation
@@ -224,8 +228,9 @@ MacJi.xcodeproj/ — Xcode project (synchronised folders, shared scheme)
 MacJiTests/ — Swift Testing suites, mirroring MacJi/
   Features/ — feature tests
     EmojiPicker/ — picker tests
-      EmojiPickerTests.swift — key mapping, grid rows, recents grouping
+      EmojiPickerTests.swift — key mapping, grid rows, recents grouping, focus hand-back and reopen guard
     InlinePanel/ — inline panel tests
+      InlinePanelStateTests.swift — panel session transitions, copy confirmation, filter kept across searches
       InlinePanelTests.swift — trigger tracking, keys, validation, placement, caret, Secure Input
   Screenshots/ — opt-in README image generator (skipped in normal test runs)
     ReadmeScreenshots.swift — renders picker tabs, search, Settings, Aliases page and editor, Send Feedback, and the typing scripts, light and dark
@@ -233,6 +238,7 @@ MacJiTests/ — Swift Testing suites, mirroring MacJi/
     TypingRecording.swift — typing scripts (emoji, symbols, emoticons, aliases) recorded into GIF frames with the real panel
   Settings/ — settings tests
     FeedbackReportTests.swift — details only when included, URL encoding, field ids match the issue forms
+    FeedbackSheetPhaseTests.swift — the Copied mark needs a hand-off and ends with an edit
     SettingsTests.swift — migrations, idempotence, per-key fallback
   Shared/ — shared code tests
     AX/ — AX helper tests

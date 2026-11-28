@@ -18,19 +18,18 @@ final class InlinePanelController {
     private let recents: GlyphRecents
     private let secureInputNotifier = SecureInputNotifier()
     private let fader = MenuPanelFader()
-    private lazy var panel = InlinePanelWindow(rootView: InlinePanelView(model: model) { [weak self] in self?.insert($0) })
+    private lazy var panel = InlinePanelWindow(rootView: InlinePanelView(model: model) { [weak self] in self?.send(.picked($0)) })
     private var configuration = InlinePanelConfiguration()
     private var tracker = TriggerTracker(triggers: [:])
     private var autocomplete = EmoticonAutocomplete(emoticons: [], minimumLength: 0, triggers: [])
     private var aliases = TextAliasConverter(aliases: [])
-    private var convertsAliases = false
-    /// What the last key opened, as seen inside the tap; the panel shows it a main-queue turn later.
-    private var openSearch: InlinePanelModel.Search?
-    private var isPresented = false
+    /// What is open and on screen. It changes only through `send`.
+    private var session = InlinePanelSession()
+    /// Where the current presentation hangs from; looked up once per open.
     private var anchor: (caret: CGRect?, pointer: CGPoint) = (nil, .zero)
     private var workspaceObserver: NSObjectProtocol?
-    private var pointerMonitor: Any?
-    private var copyClose: Task<Void, Never>?
+
+    private var watchesKeyboard: Bool { configuration.watchesTyping || !aliases.isEmpty }
 
     init(recents: GlyphRecents) {
         self.recents = recents
@@ -38,7 +37,7 @@ final class InlinePanelController {
 
     func start() {
         monitor.onKeyDown = { [weak self] in self?.handleKeyDown($0, $1, $2) ?? false }
-        monitor.onInterrupted = { [weak self] in self?.endSession() }
+        monitor.onInterrupted = { [weak self] in self?.send(.interrupted) }
         // Switching apps moves the caret; it is also a cheap moment to retry the tap after
         // Accessibility was granted, and to report a background app whose Secure Input hides
         // every key from the tap.
@@ -76,7 +75,7 @@ final class InlinePanelController {
     func configure(_ configuration: InlinePanelConfiguration) {
         if tracker.triggers != configuration.triggers {
             tracker.triggers = configuration.triggers
-            endSession()
+            send(.interrupted)
         }
         self.configuration = configuration
         rebuildAutocomplete()
@@ -86,12 +85,11 @@ final class InlinePanelController {
     /// The aliases to convert while typing; empty turns conversion off.
     func setTextAliases(_ enabled: [TextAlias]) {
         aliases = TextAliasConverter(aliases: enabled)
-        convertsAliases = !enabled.isEmpty
         retryListening()
     }
 
     func retryListening() {
-        if configuration.watchesTyping || convertsAliases { startListening() } else { stopListening() }
+        if watchesKeyboard { monitor.start() } else { stopListening() }
     }
 
     private func rebuildAutocomplete() {
@@ -101,25 +99,14 @@ final class InlinePanelController {
     }
 
     private func applicationDidActivate(pid: pid_t?) {
-        endSession()
+        send(.interrupted)
         retryListening()
-        if configuration.watchesTyping || convertsAliases { secureInputNotifier.check(frontmostPID: pid) }
-    }
-
-    private func startListening() {
-        guard !monitor.isRunning, monitor.start() else { return }
-        // Any click can move the caret, so the typed buffer no longer matches the text.
-        // Global monitors never see clicks in MacJi's own panel.
-        pointerMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] _ in
-            MainActor.assumeIsolated { self?.endSession() }
-        }
+        if watchesKeyboard { secureInputNotifier.check(frontmostPID: pid) }
     }
 
     private func stopListening() {
         monitor.stop()
-        if let pointerMonitor { NSEvent.removeMonitor(pointerMonitor) }
-        pointerMonitor = nil
-        endSession()
+        send(.interrupted)
     }
 
     //// Turning everything off removes the tap entirely; nothing watches the keyboard then.
@@ -138,15 +125,11 @@ final class InlinePanelController {
 
     private func handleKeyDown(_ keyCode: UInt16, _ modifiers: NSEvent.ModifierFlags, _ characters: String) -> Bool {
         guard !NSApp.isActive else {
-            tracker.reset()
-            openSearch = nil
+            send(.typedInOwnWindow)
             return false
         }
-        if let search = openSearch,
-           let action = InlinePanelKeyAction(keyCode: keyCode, modifiers: modifiers,
-                                             hasFilters: search.kind.hasFilters && isPresented),
-           action == .close || action == .nextFilter || action == .previousFilter || !model.results.isEmpty {
-            handle(action, for: search)
+        if let action = session.claimedAction(keyCode: keyCode, modifiers: modifiers, hasResults: !model.results.isEmpty) {
+            send(.pressed(action))
             return true
         }
         let key = TypedKey(keyCode: keyCode, modifiers: modifiers, characters: characters)
@@ -158,131 +141,97 @@ final class InlinePanelController {
         } else {
             tracker.apply(key)
         }
-        openSearch = currentSearch()
-        let search = openSearch
-        if search != nil || isPresented {
-            DispatchQueue.main.async { [weak self] in self?.refresh(search) }
-        }
+        send(.typed(currentSearch()))
         return conversion != nil
     }
 
     /// A trigger and its term win over an autocomplete run.
     private func currentSearch() -> InlinePanelModel.Search? {
-        if let query = tracker.query {
-            return .init(kind: query.kind, typed: query.trigger + query.term, term: query.term, isAutocomplete: false)
-        }
-        return autocomplete.run(in: tracker.buffer).map { .init(kind: .emoticons, typed: $0, term: $0, isAutocomplete: true) }
+        if let query = tracker.query { return .triggered(query) }
+        return autocomplete.run(in: tracker.buffer).map(InlinePanelModel.Search.suggested)
     }
 
-    /// Esc on a suggestion keeps the typed word and silences it until the next word.
-    private func handle(_ action: InlinePanelKeyAction, for search: InlinePanelModel.Search) {
-        switch action {
-        case .move(let key):
-            DispatchQueue.main.async { [weak self] in self?.model.moveSelection(key) }
-            return
-        case .nextFilter, .previousFilter:
-            DispatchQueue.main.async { [weak self] in self?.model.cycleFilter(forward: action == .nextFilter) }
-            return
-        case .close where search.isAutocomplete:
-            autocomplete.dismiss(search.typed)
-        case .insert, .copy, .close:
-            tracker.reset()
-        }
-        openSearch = nil
-        DispatchQueue.main.async { [weak self] in self?.perform(action, replacing: search.typed.count) }
-    }
-
-    //// Return with no results passes through, so MacJi never swallows a line break for nothing.
     //////////////////
 
-    private func perform(_ action: InlinePanelKeyAction, replacing length: Int) {
-        switch action {
-        case .insert:
-            guard let glyph = model.chosenGlyph else { hidePanel(); return }
-            replace(length, with: glyph)
-        case .copy:
-            guard let glyph = model.chosenGlyph, model.copy(glyph) else {
-                NSSound.beep()
-                hidePanel()
-                return
-            }
-            recents.record(glyph.text)
-            copyClose = Task { [weak self] in
-                guard (try? await Task.sleep(for: .seconds(PanelMotion.copyCloseDelay))) != nil else { return }
-                self?.hidePanel()
-            }
-        case .close, .move, .nextFilter, .previousFilter:
-            hidePanel()
-        }
+    ////////////////////
+    //// Effects
+    /// `InlinePanelSession` decides what happens; this is the only place it touches the world.
+
+    private func send(_ event: InlinePanelSession.Event) {
+        session.send(event).forEach(run)
     }
 
-    /// Pointer click on a result.
-    private func insert(_ glyph: Glyph) {
-        guard let search = openSearch else { hidePanel(); return }
-        tracker.reset()
-        openSearch = nil
-        replace(search.typed.count, with: glyph)
+    private func run(_ effect: InlinePanelSession.Effect) {
+        switch effect {
+        case .later(let event):
+            DispatchQueue.main.async { [weak self] in self?.send(event) }
+        case .forgetTyping:
+            tracker.reset()
+        case .dismissSuggestion(let typed):
+            autocomplete.dismiss(typed)
+        case .present(let search):
+            present(search)
+        case .update(let search):
+            model.send(.searched(search))
+        case .resize(let kind):
+            place(kind, display: true)
+        case .hide:
+            fader.fadeOut(panel) { [weak self] in self?.model.send(.dismissed) }
+        case .moveSelection(let key):
+            model.send(.moved(key))
+        case .cycleFilter(let forward):
+            model.send(.cycledFilter(forward: forward))
+        case .insertSelection(let length):
+            if let glyph = model.chosenGlyph { replace(length, with: glyph) }
+        case .insert(let glyph, let length):
+            replace(length, with: glyph)
+        case .copySelection:
+            send(.copyFinished(succeeded: copySelection()))
+        case .beep:
+            NSSound.beep()
+        case .closeAfterCopyDelay(let copy):
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(PanelMotion.copyCloseDelay))
+                self?.send(.copyDelayElapsed(copy: copy))
+            }
+        }
     }
 
     private func replace(_ length: Int, with glyph: Glyph) {
-        hidePanel()
         recents.record(glyph.text)
         TextInserter.replace(characterCount: length, with: glyph.text)
     }
 
-    private func endSession() {
-        tracker.reset()
-        openSearch = nil
-        hidePanel()
+    private func copySelection() -> Bool {
+        guard let glyph = model.chosenGlyph, model.copy(glyph) else { return false }
+        recents.record(glyph.text)
+        return true
     }
+
+    //////////////////
 
     ////////////////////
-    //// Panel visibility
+    //// Panel placement
     /// The caret is looked up once per open; the panel stays put while typing. Typing another
     /// panel's trigger re-sizes the card in place, since filters make it taller.
-    // A pending copy-close keeps the "Copied" badge visible until its timer fires.
 
-    private func refresh(_ search: InlinePanelModel.Search?) {
-        guard let search else {
-            if copyClose == nil { hidePanel() }
-            return
-        }
-        cancelCopyClose()
-        let previousKind = model.search?.kind
-        if !isPresented { present(search.kind) }
-        model.update(search)
-        if let previousKind, previousKind != search.kind { place(search.kind) }
-    }
-
-    private func present(_ kind: InlinePanelKind) {
+    private func present(_ search: InlinePanelModel.Search) {
         fader.cancel(panel)
         anchor = (CaretLocator.caretRect(), NSEvent.mouseLocation)
-        let placement = place(kind)
-        model.beginPresentation(growsFrom: placement.opensAbove ? .bottomLeading : .topLeading,
-                                useCounts: configuration.ranksFrequentlyUsed ? recents.useCounts : [:])
+        let placement = place(search.kind, display: false)
+        model.send(.presented(growsFrom: placement.opensAbove ? .bottomLeading : .topLeading,
+                              useCounts: configuration.ranksFrequentlyUsed ? recents.useCounts : [:]))
         panel.orderFrontRegardless()
-        isPresented = true
+        model.send(.searched(search))
     }
 
     @discardableResult
-    private func place(_ kind: InlinePanelKind) -> InlinePanelPlacement {
+    private func place(_ kind: InlinePanelKind, display: Bool) -> InlinePanelPlacement {
         let placement = InlinePanelPlacement.place(card: PanelMetrics.cardSize(withFilters: kind.hasFilters), caret: anchor.caret,
                                                    pointer: anchor.pointer,
                                                    visibleFrames: NSScreen.screens.map(\.visibleFrame))
-        panel.setFrame(placement.frame, display: isPresented)
+        panel.setFrame(placement.frame, display: display)
         return placement
-    }
-
-    private func hidePanel() {
-        cancelCopyClose()
-        guard isPresented else { return }
-        isPresented = false
-        fader.fadeOut(panel) { [weak self] in self?.model.reset() }
-    }
-
-    private func cancelCopyClose() {
-        copyClose?.cancel()
-        copyClose = nil
     }
 
     //// A reopen during the fade cancels it and re-places the panel at the new caret.

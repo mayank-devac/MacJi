@@ -113,7 +113,7 @@ struct InlinePanelView: View {
         .overlay {
             if model.results.isEmpty && model.search != nil { emptyState }
         }
-        .copiedBadge(copyCount: model.copyCount, glyph: model.lastCopied, presentationID: model.presentationID)
+        .copiedBadge(model.lastCopy)
     }
 
     //////////////////
@@ -134,7 +134,7 @@ struct InlinePanelView: View {
 
     private var emptyState: some View {
         let term = model.search?.term ?? ""
-        let filtered = model.symbolCategory != nil || model.emoticonCategory != nil
+        let filtered = model.filter != .all
         return VStack(spacing: EmojiUIMetrics.emptyStateSpacing) {
             Group {
                 switch model.kind {

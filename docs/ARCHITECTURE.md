@@ -58,6 +58,7 @@ concurrency. UI and Accessibility code runs on the main actor. Its only dependen
 key-down in any app
   → InlineInputMonitor (session event tap; tiny callback, no AX or window work)
   → InlinePanelController.handleKeyDown
+       InlinePanelSession  the state machine: which keys the panel keeps, and the effects to run
        TextAliasConverter  completes an alias ("->" → "→") on its last key
        TriggerTracker      keeps the last few characters, finds the last trigger + term (::, ##, …)
        EmoticonAutocomplete  else: is the typed run the start of an emoticon? (one set lookup)
@@ -76,6 +77,23 @@ key-down in any app
 - Keys pass through unless a term is open and the key is a panel key. Return with no results
   passes through, so a line break is never swallowed.
 - MacJi's own synthetic keys are tagged and ignored by the tap.
+
+## State machines
+
+Everything with phases is a `State` enum; changes go through `send(_:)`. Only the panel session
+returns effects, because its key path must decide inside the event tap and act a turn later.
+
+| Machine | States | Owner |
+|---|---|---|
+| `InlinePanelSession` | keyboard: idle, searching · screen: hidden, listing, confirming a copy | `InlinePanelController` |
+| `InlinePanelModel.State` | empty, listing (search, filter, results, selection, hover, copy) | the panel view |
+| `PickerSession` | closed (when), open (app to hand focus back to) | `EmojiPickerController` |
+| `EventTapRevocationDetector` | trusted, doubted, revoked | `EventTapRevocationProbe` |
+| `FeedbackSheetPhase` | composing, handed off (outcome, copied) | `FeedbackSheet` |
+
+Smaller lifecycles keep a private `State` beside their `start`/`stop`: `InlineInputMonitor`,
+`StatusItemController`, `AccessibilityPermissionGuide`, `UpdateController`. `LoginItem.Status` and
+the Aliases page's dialog are one enum each.
 
 ## Emoji picker
 

@@ -74,16 +74,16 @@ enum TypingRecorder {
             case .search(let text, let search, let hold):
                 editor.typed = text
                 if editor.panelShown {
-                    panel.update(search)
+                    panel.send(.searched(search))
                 } else {
-                    panel.beginPresentation(growsFrom: .topLeading, useCounts: [:])
-                    panel.update(search)
+                    panel.send(.presented(growsFrom: .topLeading, useCounts: [:]))
+                    panel.send(.searched(search))
                     editor.panelShown = true
                     for _ in 0..<6 { _ = try await shot(.milliseconds(40), after: .milliseconds(35)) }
                 }
                 _ = try await shot(hold)
             case .move(let key, let hold):
-                panel.moveSelection(key)
+                panel.send(.moved(key))
                 _ = try await shot(hold)
             case .still(let hold):
                 let named = try await shot(hold, after: PanelMotion.nameRevealDelay + .milliseconds(250))

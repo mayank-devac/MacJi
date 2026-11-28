@@ -13,7 +13,7 @@ import Testing
 struct EventTapRevocationDetectorTests {
     /// Feeds probe results in order and returns what `record` answered for each.
     private func confirmations(_ probes: [Bool], into detector: inout EventTapRevocationDetector) -> [Bool] {
-        probes.map { detector.record(trusted: $0) }
+        probes.map { detector.send(.probed(trusted: $0)) }
     }
 
     @Test func oneFailedProbeIsNotRevocation() {
@@ -28,14 +28,14 @@ struct EventTapRevocationDetectorTests {
         #expect(detector.isRevoked)
     }
 
-    @Test func resetClearsPendingFailuresButNotRevocation() {
+    @Test func stoppingClearsPendingFailuresButNotRevocation() {
         var detector = EventTapRevocationDetector()
         _ = confirmations([false], into: &detector)
-        detector.reset()
+        detector.send(.stopped)
         #expect(confirmations([false], into: &detector) == [false])
 
         _ = confirmations([false], into: &detector)
-        detector.reset()
+        detector.send(.stopped)
         #expect(detector.isRevoked)
     }
 }

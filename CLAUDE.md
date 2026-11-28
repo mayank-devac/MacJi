@@ -208,6 +208,17 @@ No magic numbers, user-visible strings, colours, durations, URLs or UserDefaults
 features. They live in `MacJi/Constants/<Kind>/` (`Keys/`, `Strings/`, `Layout/`, `Motion/`,
 `Theme/`, `Links/`). Key codes of the keyboard map are named in `MenuKey`/`InlinePanelKeys`.
 
+## State machine rule
+
+- Anything with phases is an explicit state machine: one `State` enum whose associated values hold
+  what only that phase has, never a set of booleans and optionals that must agree.
+- State changes go through `send(_:)` with an `Event` enum and a `switch (state, event)`; invalid
+  pairs are listed and ignored or logged there. Events carry typed text, so never log one.
+- Side effects stay out of the transition: return effects for the owner to run
+  (`InlinePanelSession`), or run them beside `send`.
+- A resource lifecycle with only `start`/`stop` needs the `State` enum, not an `Event` type.
+- A single independent setting, form field or optional is not a state machine; leave it plain.
+
 ## Folder rule
 
 One responsibility per file, in the folder that owns that responsibility. Split a file when it

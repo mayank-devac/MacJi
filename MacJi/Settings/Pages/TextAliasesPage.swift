@@ -28,9 +28,14 @@ struct TextAliasesPage: View {
         let group: TextAlias.Group
     }
 
+    /// The page shows at most one of these over itself.
+    private enum Dialog {
+        case editor(EditorTarget)
+        case deleteConfirmation(TextAlias)
+    }
+
     @State private var filter = ""
-    @State private var editor: EditorTarget?
-    @State private var deleting: TextAlias?
+    @State private var dialog: Dialog?
 
     private var isFiltering: Bool { !filter.trimmingCharacters(in: .whitespaces).isEmpty }
     private var atLimit: Bool { custom.count >= Limits.customAliasesMax }
@@ -61,20 +66,50 @@ struct TextAliasesPage: View {
             }
             .formStyle(.grouped)
         }
-        .sheet(item: $editor) { target in
+        .sheet(item: editorTarget) { target in
             AliasEditorSheet(editing: target.alias, initialGroup: target.group,
                              others: custom.filter { $0.id != target.alias?.id }, triggers: triggers,
                              onSave: save, onDelete: target.alias.map { alias in { delete(alias) } })
         }
-        .confirmationDialog(AliasStrings.deleteTitle(deleting.map(TextAliasNames.name(of:)) ?? ""),
-                            isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
-            Button(AliasStrings.delete, role: .destructive) {
-                if let deleting { delete(deleting) }
-            }
-        } message: {
+        .confirmationDialog(AliasStrings.deleteTitle(aliasToDelete.map(TextAliasNames.name(of:)) ?? ""),
+                            isPresented: confirmsDelete, presenting: aliasToDelete) { alias in
+            Button(AliasStrings.delete, role: .destructive) { delete(alias) }
+        } message: { _ in
             Text(AliasStrings.deleteMessage)
         }
     }
+
+    ////////////////////
+    //// Dialog bindings
+    /// SwiftUI only ever closes a dialog through these; a close never dismisses the other one.
+
+    private var editorTarget: Binding<EditorTarget?> {
+        Binding(get: { if case .editor(let target) = dialog { target } else { nil } },
+                set: { target in
+                    if let target {
+                        dialog = .editor(target)
+                    } else if case .editor = dialog {
+                        dialog = nil
+                    }
+                })
+    }
+
+    private var aliasToDelete: TextAlias? {
+        if case .deleteConfirmation(let alias) = dialog { alias } else { nil }
+    }
+
+    private var confirmsDelete: Binding<Bool> {
+        Binding(get: { aliasToDelete != nil },
+                set: { isPresented in
+                    if !isPresented, aliasToDelete != nil { dialog = nil }
+                })
+    }
+
+    private func edit(_ alias: TextAlias?, in group: TextAlias.Group) {
+        dialog = .editor(EditorTarget(alias: alias, group: group))
+    }
+
+    //////////////////
 
     private var header: some View {
         HStack {
@@ -85,7 +120,7 @@ struct TextAliasesPage: View {
             Spacer()
             Text(AliasStrings.title).font(.headline)
             Spacer()
-            Button { editor = EditorTarget(alias: nil, group: .symbols) } label: {
+            Button { edit(nil, in: .symbols) } label: {
                 Image(systemName: SymbolNames.add)
             }
             .disabled(atLimit)
@@ -119,11 +154,13 @@ struct TextAliasesPage: View {
             Section {
                 ForEach(rows) { alias in
                     AliasRow(alias: alias, isOn: isOn(alias),
-                             onEdit: alias.isCustom ? { editor = EditorTarget(alias: alias, group: group) } : nil,
-                             onRemove: { if alias.isCustom { deleting = alias } else { hidden.insert(alias.id) } })
+                             onEdit: alias.isCustom ? { edit(alias, in: group) } : nil,
+                             onRemove: {
+                                 if alias.isCustom { dialog = .deleteConfirmation(alias) } else { hidden.insert(alias.id) }
+                             })
                 }
                 if !isFiltering {
-                    Button { editor = EditorTarget(alias: nil, group: group) } label: {
+                    Button { edit(nil, in: group) } label: {
                         Label(AliasStrings.addInGroup, systemImage: SymbolNames.add)
                     }
                     .buttonStyle(.borderless)
@@ -173,6 +210,6 @@ struct TextAliasesPage: View {
     private func delete(_ alias: TextAlias) {
         custom.removeAll { $0.id == alias.id }
         disabled.remove(alias.id)
-        deleting = nil
+        dialog = nil
     }
 }

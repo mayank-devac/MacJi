@@ -20,8 +20,14 @@ struct CategoryBarStyle: Sendable {
 struct CategoryBar<Category: GlyphCategory>: View {
     @Binding var selection: Category?
     let style: CategoryBarStyle
+    /// What is under the pointer. "All" is a filter too (`nil`), so it differs from no button.
+    private enum Hover: Equatable {
+        case outside
+        case over(Category?)
+    }
+
     @Namespace private var pill
-    @State private var hovered: Category??
+    @State private var hover = Hover.outside
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -37,7 +43,6 @@ struct CategoryBar<Category: GlyphCategory>: View {
     //// One filter button
     /// The selected filter gets the accent pill (matched geometry makes it slide between buttons);
     /// hovering an unselected filter shows a faint fill so the bar feels clickable.
-    // `hovered` is a double optional: `.some(nil)` is the "All" button, `nil` is nothing hovered.
 
     private func button(_ category: Category?, symbol: String, title: String) -> some View {
         let isSelected = selection == category
@@ -51,7 +56,7 @@ struct CategoryBar<Category: GlyphCategory>: View {
                 .background {
                     if isSelected {
                         shape.fill(Palette.categorySelectedFill).matchedGeometryEffect(id: "pill", in: pill)
-                    } else if hovered == .some(category) {
+                    } else if hover == .over(category) {
                         shape.fill(Palette.hoverFill)
                     }
                 }
@@ -63,9 +68,9 @@ struct CategoryBar<Category: GlyphCategory>: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .onHover { inside in
             if inside {
-                hovered = .some(category)
-            } else if hovered == .some(category) {
-                hovered = nil
+                hover = .over(category)
+            } else if hover == .over(category) {
+                hover = .outside
             }
         }
     }

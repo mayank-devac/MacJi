@@ -26,6 +26,9 @@ struct TextAliasConverter {
     /// Longest first, so the most specific alias wins.
     private let patterns: [Pattern]
 
+    /// True when no alias is on, so nothing can convert.
+    var isEmpty: Bool { patterns.isEmpty }
+
     ////////////////////
     //// Building the patterns
     /// Shorter aliases convert while a longer one is typed, so each spelling is matched in the

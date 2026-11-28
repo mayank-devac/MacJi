@@ -3,11 +3,11 @@
 //  MacJiTests
 //
 //  Created: 2026-11-26
-//  Picker grid rows, key mapping and the ranked search group.
+//  Picker grid rows, key mapping, the ranked search group and the open/close session.
 //  Ported from Octopus: octopusTests/EmojiPickerTests.swift
 //
 
-import Foundation
+import AppKit
 import Testing
 @testable import MacJi
 
@@ -23,6 +23,25 @@ struct EmojiPickerTests {
         let groups = catalog.sections()
         #expect(EmojiPickerModel.grid(for: groups, columns: 1).map { $0.map(\.text) } == [["😍"], ["❤️"], ["🐶"]])
         #expect(EmojiPickerModel.grid(for: groups, columns: 9).map(\.count) == [2, 1])
+    }
+
+    @Test func focusIsHandedBackOnceAndAClosingIconClickDoesNotReopen() {
+        let closedAt = Date(timeIntervalSinceReferenceDate: 0)
+        var session = PickerSession.closed(at: .distantPast)
+        session.send(.opened(over: .current))
+        let handedBack = session.send(.handedBackFocus)
+        let again = session.send(.handedBackFocus)
+        #expect(handedBack == .current)
+        #expect(again == nil)
+
+        session.send(.opened(over: .current))
+        session.send(.keptFocus)
+        let afterSettings = session.send(.handedBackFocus)
+        #expect(afterSettings == nil)
+
+        session.send(.didClose(at: closedAt))
+        #expect(!session.allowsReopenByIconClick(at: closedAt.addingTimeInterval(0.1)))
+        #expect(session.allowsReopenByIconClick(at: closedAt.addingTimeInterval(1)))
     }
 
     @Test func keysMapToPickerActionsAndLeaveTypingToSearch() {

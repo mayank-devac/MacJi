@@ -20,13 +20,7 @@ struct PickerSlot: Hashable {
 @MainActor
 final class EmojiPickerModel: ObservableObject {
     @Published var query = "" { didSet { refreshGroups(selectFirst: true) } }
-    @Published var tab = PickerTab.emoji {
-        didSet {
-            guard tab != oldValue else { return }
-            refreshGroups(selectFirst: true)
-            if !isFallingBack { onTabChanged(tab) }
-        }
-    }
+    @Published private var shownTab = PickerTab.emoji
     /// `nil` shows all categories. Each tab keeps its own filter.
     @Published var emojiCategory: EmojiCategory? { didSet { refreshGroups(selectFirst: true) } }
     @Published var symbolCategory: SymbolCategory? { didSet { refreshGroups(selectFirst: true) } }
@@ -34,17 +28,14 @@ final class EmojiPickerModel: ObservableObject {
     @Published var hovered: Glyph?
     @Published var selection: PickerSlot?
     @Published private(set) var groups: [GlyphSection] = []
-    @Published private(set) var lastCopied: Glyph?
-    /// Bumped on every copy so copying the same glyph twice still re-shows the "Copied" badge.
-    @Published private(set) var copyCount = 0
-    /// Bumped on each open so the view refocuses the search field and drops stale feedback.
+    @Published private(set) var lastCopy: CopyReceipt?
+    /// Bumped on each open so the view refocuses the search field.
     @Published private(set) var openCount = 0
     /// Tabs turned on in Settings; the tab bar hides when only Emoji is left.
     @Published private(set) var visibleTabs: [PickerTab] = [.emoji]
 
     /// Reported so the composition root can remember the last tab.
     var onTabChanged: (PickerTab) -> Void = { _ in }
-    private var isFallingBack = false
     private let recents: GlyphRecents
     var library = GlyphLibrary.empty { didSet { refreshGroups(selectFirst: false) } }
     /// Your aliases' outputs, listed first in search results; empty while that is off.
@@ -52,6 +43,16 @@ final class EmojiPickerModel: ObservableObject {
 
     init(recents: GlyphRecents) {
         self.recents = recents
+    }
+
+    /// Choosing a tab reports it, so it is remembered.
+    var tab: PickerTab {
+        get { shownTab }
+        set {
+            guard newValue != shownTab else { return }
+            show(newValue)
+            onTabChanged(newValue)
+        }
     }
 
     var isSearching: Bool { !query.allSatisfy(\.isWhitespace) }
@@ -74,9 +75,12 @@ final class EmojiPickerModel: ObservableObject {
     func setVisibleTabs(_ tabs: [PickerTab]) {
         visibleTabs = tabs
         guard !tabs.contains(tab) else { return }
-        isFallingBack = true
-        tab = .emoji
-        isFallingBack = false
+        show(.emoji)
+    }
+
+    private func show(_ tab: PickerTab) {
+        shownTab = tab
+        refreshGroups(selectFirst: true)
     }
 
     /// Starts each open fresh: empty search, all categories, nothing selected, recents re-read.
@@ -87,7 +91,7 @@ final class EmojiPickerModel: ObservableObject {
         emoticonCategory = nil
         refreshGroups(selectFirst: true)
         hovered = nil
-        lastCopied = nil
+        lastCopy = nil
         openCount += 1
     }
 
@@ -127,8 +131,7 @@ final class EmojiPickerModel: ObservableObject {
     @discardableResult
     func pick(_ glyph: Glyph) -> Bool {
         guard GlyphClipboard.copy(glyph) else { return false }
-        lastCopied = glyph
-        copyCount += 1
+        lastCopy = CopyReceipt(glyph: glyph)
         recents.record(glyph.text)
         refreshGroups(selectFirst: false)
         return true

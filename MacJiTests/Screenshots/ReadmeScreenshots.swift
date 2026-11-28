@@ -59,12 +59,12 @@ struct ReadmeScreenshots {
 
     private static var typingScripts: [TypingScript] {
         func emoji(_ term: String) -> InlinePanelModel.Search {
-            .init(kind: .emoji, typed: "::" + term, term: term, isAutocomplete: false)
+            .triggered(.init(kind: .emoji, trigger: "::", term: term))
         }
         func symbol(_ term: String) -> InlinePanelModel.Search {
-            .init(kind: .symbols, typed: "##" + term, term: term, isAutocomplete: false)
+            .triggered(.init(kind: .symbols, trigger: "##", term: term))
         }
-        let suggestion = InlinePanelModel.Search(kind: .emoticons, typed: "^_", term: "^_", isAutocomplete: true)
+        let suggestion = InlinePanelModel.Search.suggested("^_")
         return [
             TypingScript(name: "inline-panel", windowTitle: "Launch notes", lineStart: "Tell the team we ship today", steps: [
                 .text(":", hold: .milliseconds(130)), .text("::", hold: .milliseconds(130)),
