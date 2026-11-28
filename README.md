@@ -199,8 +199,8 @@ to get the plain order back. The picker keeps the plain order.
 </p>
 
 With **Aliases** on (the default), MacJi converts a short spelling into a symbol or emoji the
-moment you type its last character, in every app where the inline panel works. Delete right
-after a conversion removes the symbol.
+moment you type its last character, in every app where the inline panel works. Changed your
+mind? Delete right after a conversion puts back what you typed (→ back to `->`).
 
 | Group | You type | You get |
 |---|---|---|

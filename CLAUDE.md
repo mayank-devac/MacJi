@@ -19,7 +19,8 @@ MacJi is an open-source macOS menu-bar app for emoji. Its features:
    `rankFrequentlyUsedEmoji`, default on. The picker keeps the plain ranking.
 4. **Text aliases** – `->` becomes →, `(c)` ©, `:)` 🙂 as the last character is typed
    (`TextAliasCatalog` → `ActiveTextAliases` → `TextAliasConverter`, run from the event tap's key
-   path), whether or not a panel is on. Settings › Aliases + Customize… (`convertTextAliases`,
+   path), whether or not a panel is on. Delete right after a conversion types the spelling back,
+   once (`TextAliasUndo`). Settings › Aliases + Customize… (`convertTextAliases`,
    `disabledTextAliases`, registered default = the emoticons via `TextAliasCatalog.offByDefault`;
    built-ins hidden from the page in `hiddenTextAliases`). Emoticon spellings come from wooorm/emoticon (MIT,
    `LICENSES/emoticon-MIT.txt`), filtered as `docs/convert-symbols.md` explains. Alias IDs are

@@ -60,10 +60,11 @@ key-down in any app
   → InlinePanelController.handleKeyDown
        InlinePanelSession  the state machine: which keys the panel keeps, and the effects to run
        TextAliasConverter  completes an alias ("->" → "→") on its last key
+       TextAliasUndo       Delete straight after that conversion types "->" back, once
        TriggerTracker      keeps the last few characters, finds the last trigger + term (::, ##, …)
        EmoticonAutocomplete  else: is the typed run the start of an emoticon? (one set lookup)
        InlinePanelKeys     maps arrows / Return / Shift-Return / Esc / Tab while a panel is open
-       TextInserter       types an alias, or Return's glyph when the panel is up to date, through
+       TextInserter       types an alias, its undo, or Return's glyph when the panel is up to date, through
                           the tap so no later key gets ahead
   → next main-queue turn
        InlinePanelModel   kind's catalog + your alias outputs, filter, selection, copy feedback
@@ -90,6 +91,7 @@ later.
 | Machine | States | Owner |
 |---|---|---|
 | `InlinePanelSession` | keyboard: idle, searching · screen: hidden, listing, confirming a copy | `InlinePanelController` |
+| `TextAliasUndo` | idle, just converted (the conversion Delete undoes) | `InlinePanelController` |
 | `InlinePanelModel.State` | empty, listing (search, filter, results, selection, hover, copy) | the panel view |
 | `PickerSession` | closed (when), open (app to hand focus back to) | `EmojiPickerController` |
 | `EventTapRevocationDetector` | trusted, doubted, revoked | `EventTapRevocationProbe` |
@@ -164,7 +166,9 @@ keystroke. Results are capped (`Limits`).
 `CustomTextAliasCodec`) meet in `ActiveTextAliases`, where yours win a shared spelling. The composition
 root hands the result to the panel's `TextAliasConverter`, and your enabled aliases, turned into an
 `AliasCatalog` by `AliasGlyphs`, to both features' search. The editor's rules live in
-`CustomTextAliasValidator`.
+`CustomTextAliasValidator`. Each conversion carries the alias's literal spelling; `TextAliasUndo`
+holds the last one until the next key, so Delete straight after it types that spelling back
+through the tap.
 
 ## Ported from Octopus
 

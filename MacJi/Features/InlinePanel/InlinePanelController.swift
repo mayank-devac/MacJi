@@ -23,6 +23,8 @@ final class InlinePanelController {
     private var tracker = TriggerTracker(triggers: [:])
     private var autocomplete = EmoticonAutocomplete(emoticons: [], minimumLength: 0, triggers: [])
     private var aliases = TextAliasConverter(aliases: [])
+    /// Whether Delete undoes the alias just converted. It changes only through `send`.
+    private var aliasUndo = TextAliasUndo()
     /// What is open and on screen. It changes only through `send`.
     private var session = InlinePanelSession()
     /// Where the current presentation hangs from; looked up once per open.
@@ -115,13 +117,15 @@ final class InlinePanelController {
     ////////////////////
     //// Key handling (runs inside the event tap)
     /// While a panel is open, its keys are consumed and handled on the next main-queue turn.
-    /// Two replacements are typed right here, through the tap, so a key typed straight after them
-    /// can't reach the app first: a completed text alias, and Return while the panel shows what
-    /// was typed. Every other key passes through and updates the buffer.
+    /// Three replacements are typed right here, through the tap, so a key typed straight after
+    /// them can't reach the app first: a completed text alias, Delete undoing that alias, and
+    /// Return while the panel shows what was typed. Every other key passes through and updates
+    /// the buffer.
     // The buffer is updated synchronously so fast typing never races the panel. Nothing is
     // queued while nothing is being typed for a panel and no panel is showing. Typing in MacJi's
     // own windows (the trigger field, the picker search) never opens a panel; the panel itself
-    // is non-activating, so MacJi is only active while one of those windows has focus.
+    // is non-activating, so MacJi is only active while one of those windows has focus. Every key
+    // reaches `aliasUndo` first, so any key but Delete ends the undo; Delete is never a panel key.
 
     private func handleKeyDown(_ keyCode: UInt16, _ modifiers: NSEvent.ModifierFlags, _ characters: String,
                                route: TextInserter.Route) -> Bool {
@@ -129,21 +133,32 @@ final class InlinePanelController {
             send(.typedInOwnWindow)
             return false
         }
+        let key = TypedKey(keyCode: keyCode, modifiers: modifiers, characters: characters)
+        if let restore = aliasUndo.send(.pressed(key)) {
+            retype(restore.deleteCount, with: restore.text, through: route)
+            send(.typed(currentSearch()))
+            return true
+        }
         if let action = session.claimedAction(keyCode: keyCode, modifiers: modifiers, hasResults: !model.results.isEmpty) {
             send(.pressed(action), typingThrough: route)
             return true
         }
-        let key = TypedKey(keyCode: keyCode, modifiers: modifiers, characters: characters)
         let conversion = aliases.conversion(typing: key, after: tracker.buffer)
         if let conversion {
-            for _ in 0..<conversion.deleteCount { tracker.apply(.deleteBackward) }
-            tracker.apply(.text(conversion.replacement))
-            TextInserter.replace(characterCount: conversion.deleteCount, with: conversion.replacement, through: route)
+            retype(conversion.deleteCount, with: conversion.replacement, through: route)
+            aliasUndo.send(.converted(conversion))
         } else {
             tracker.apply(key)
         }
         send(.typed(currentSearch()))
         return conversion != nil
+    }
+
+    /// Replaces the characters just before the caret, in the app and in the buffer alike.
+    private func retype(_ deleteCount: Int, with text: String, through route: TextInserter.Route) {
+        for _ in 0..<deleteCount { tracker.apply(.deleteBackward) }
+        tracker.apply(.text(text))
+        TextInserter.replace(characterCount: deleteCount, with: text, through: route)
     }
 
     /// A trigger and its term win over an autocomplete run.
@@ -170,6 +185,7 @@ final class InlinePanelController {
             DispatchQueue.main.async { [weak self] in self?.send(event) }
         case .forgetTyping:
             tracker.reset()
+            aliasUndo.send(.forgotTyping)
         case .dismissSuggestion(let typed):
             autocomplete.dismiss(typed)
         case .present(let search):

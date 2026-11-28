@@ -135,9 +135,9 @@ struct InlinePanelTests {
 
     @Test func typedAliasBecomesItsReplacement() {
         let all = TextAliasConverter(aliases: TextAliasCatalog.all)
-        #expect(all.conversion(typing: .text(">"), after: "a -") == .init(replacement: "→", deleteCount: 1))
+        #expect(all.conversion(typing: .text(">"), after: "a -") == .init(replacement: "→", deleteCount: 1, typed: "->"))
         #expect(all.conversion(typing: .text("m"), after: "(t") == nil)
-        #expect(all.conversion(typing: .text(")"), after: "(tm") == .init(replacement: "™", deleteCount: 3))
+        #expect(all.conversion(typing: .text(")"), after: "(tm") == .init(replacement: "™", deleteCount: 3, typed: "(tm)"))
         #expect(all.conversion(typing: .text(">"), after: "a ") == nil)
         #expect(all.conversion(typing: .deleteBackward, after: "-") == nil)
         #expect(TextAliasConverter(aliases: []).conversion(typing: .text(">"), after: "-") == nil)
@@ -145,25 +145,50 @@ struct InlinePanelTests {
 
     @Test func longerAliasMatchesAfterShorterOneConverted() {
         let all = TextAliasConverter(aliases: TextAliasCatalog.all)
-        #expect(all.conversion(typing: .text(">"), after: "a ←") == .init(replacement: "↔", deleteCount: 1))
-        #expect(all.conversion(typing: .text(">"), after: "≤") == .init(replacement: "⇔", deleteCount: 1))
+        #expect(all.conversion(typing: .text(">"), after: "a ←") == .init(replacement: "↔", deleteCount: 1, typed: "<->"))
+        #expect(all.conversion(typing: .text(">"), after: "≤") == .init(replacement: "⇔", deleteCount: 1, typed: "<=>"))
         let withoutLeftArrow = TextAliasConverter(aliases: TextAliasCatalog.all.filter { $0.id != "leftArrow" })
-        #expect(withoutLeftArrow.conversion(typing: .text(">"), after: "<-") == .init(replacement: "↔", deleteCount: 2))
+        #expect(withoutLeftArrow.conversion(typing: .text(">"), after: "<-") == .init(replacement: "↔", deleteCount: 2, typed: "<->"))
+    }
+
+    @Test func deleteRightAfterAConversionRestoresTheSpellingOnce() {
+        let arrow = TextAliasConverter.Conversion(replacement: "→", deleteCount: 1, typed: "->")
+        var undo = TextAliasUndo()
+        undo.send(.converted(arrow))
+        let restored = undo.send(.pressed(.deleteBackward))
+        let deletedAgain = undo.send(.pressed(.deleteBackward))
+        #expect(restored == .init(deleteCount: 1, text: "->"))
+        #expect(deletedAgain == nil)
+        #expect(undo.state == .idle)
+    }
+
+    @Test func anotherKeyOrAnInterruptionEndsTheUndo() {
+        let arrow = TextAliasConverter.Conversion(replacement: "→", deleteCount: 1, typed: "->")
+        var typedOn = TextAliasUndo()
+        typedOn.send(.converted(arrow))
+        typedOn.send(.pressed(.text(" ")))
+        let afterKey = typedOn.send(.pressed(.deleteBackward))
+        var clicked = TextAliasUndo()
+        clicked.send(.converted(arrow))
+        clicked.send(.forgotTyping)
+        let afterClick = clicked.send(.pressed(.deleteBackward))
+        #expect(afterKey == nil)
+        #expect(afterClick == nil)
     }
 
     @Test func emoticonsConvertOnlyAtWordStart() {
         let all = TextAliasConverter(aliases: TextAliasCatalog.all)
-        #expect(all.conversion(typing: .text(")"), after: "hi :") == .init(replacement: "🙂", deleteCount: 1))
-        #expect(all.conversion(typing: .text(")"), after: ":") == .init(replacement: "🙂", deleteCount: 1))
+        #expect(all.conversion(typing: .text(")"), after: "hi :") == .init(replacement: "🙂", deleteCount: 1, typed: ":)"))
+        #expect(all.conversion(typing: .text(")"), after: ":") == .init(replacement: "🙂", deleteCount: 1, typed: ":)"))
         #expect(all.conversion(typing: .text(")"), after: "note:") == nil)
         #expect(all.conversion(typing: .text("D"), after: "::") == nil)
     }
 
     @Test func emoticonWithAPrefixBeatsTheShorterOneInside() {
         let all = TextAliasConverter(aliases: TextAliasCatalog.all)
-        #expect(all.conversion(typing: .text("("), after: "so >:") == .init(replacement: "😠", deleteCount: 2))
-        #expect(all.conversion(typing: .text(")"), after: "O:-") == .init(replacement: "😇", deleteCount: 3))
-        #expect(all.conversion(typing: .text("="), after: "≤") == .init(replacement: "⇐", deleteCount: 1))
+        #expect(all.conversion(typing: .text("("), after: "so >:") == .init(replacement: "😠", deleteCount: 2, typed: ">:("))
+        #expect(all.conversion(typing: .text(")"), after: "O:-") == .init(replacement: "😇", deleteCount: 3, typed: "O:-)"))
+        #expect(all.conversion(typing: .text("="), after: "≤") == .init(replacement: "⇐", deleteCount: 1, typed: "<=="))
     }
 
     @Test func aliasIDsAndSpellingsAreUnique() {

@@ -127,6 +127,7 @@ MacJi/ — the app target (synchronised folder: new files are picked up automati
       InlineTrigger.swift — trigger validation (incl. no trigger containing another) and its reasons
       SecureInputNotifier.swift — notification when a background app blocks MacJi
       TextAliasConverter.swift — the key just typed → what to delete and insert, chained aliases included
+      TextAliasUndo.swift — state machine: Delete right after a conversion restores what you typed, once
       TextInserter.swift — replaces the typed `::term` with the glyph via synthetic keys, chunked for long text
       TriggerTracker.swift — typed-text buffer and the panel + term after the last trigger typed
   Resources/ — bundle resources

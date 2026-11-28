@@ -57,7 +57,7 @@ struct CustomTextAliasTests {
         let custom = [mine(["->", "-->"], ["⟶", "→"], name: "Long arrow")]
         let active = ActiveTextAliases.make(builtIn: TextAliasCatalog.all, custom: custom, disabled: [])
         let converter = TextAliasConverter(aliases: active)
-        #expect(converter.conversion(typing: .text(">"), after: "a -") == .init(replacement: "⟶", deleteCount: 1))
+        #expect(converter.conversion(typing: .text(">"), after: "a -") == .init(replacement: "⟶", deleteCount: 1, typed: "->"))
         #expect(!active.contains { $0.id == "rightArrow" })
         let withMineOff = ActiveTextAliases.make(builtIn: TextAliasCatalog.all, custom: custom, disabled: ["custom-1"])
         #expect(TextAliasConverter(aliases: withMineOff).conversion(typing: .text(">"), after: "a -")?.replacement == "→")

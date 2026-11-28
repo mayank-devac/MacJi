@@ -14,6 +14,8 @@ struct TextAliasConverter {
         let replacement: String
         /// Characters already in the app, just before the caret, that the replacement replaces.
         let deleteCount: Int
+        /// The alias's spelling as you typed it, which Delete straight after puts back.
+        let typed: String
     }
 
     /// One spelling as it stands in the app when its last character is typed.
@@ -21,6 +23,7 @@ struct TextAliasConverter {
         let form: String
         let replacement: String
         let boundary: TextAlias.Boundary
+        let spelling: String
     }
 
     /// Longest first, so the most specific alias wins.
@@ -34,6 +37,7 @@ struct TextAliasConverter {
     /// Shorter aliases convert while a longer one is typed, so each spelling is matched in the
     /// form it has in the app by its last key: with "<-" on, "<->" is "←" + ">" by then.
     // The literal spelling is kept too, for text the buffer saw without converting (a paste).
+    // Either form remembers the literal spelling, so undoing "↔" gives back "<->", not "←>".
 
     init(aliases: [TextAlias]) {
         let spellings = aliases.flatMap { alias in alias.texts.map { (text: $0, alias: alias) } }
@@ -42,7 +46,7 @@ struct TextAliasConverter {
         for (text, alias) in spellings where !text.isEmpty {
             let typedSoFar = TextAliasConverter(sortedPatterns: built).typing(String(text.dropLast()))
             for form in Set([text, typedSoFar + String(text.suffix(1))]) {
-                built.append(Pattern(form: form, replacement: alias.replacement, boundary: alias.boundary))
+                built.append(Pattern(form: form, replacement: alias.replacement, boundary: alias.boundary, spelling: text))
             }
         }
         patterns = built.sorted { $0.form.count > $1.form.count }
@@ -80,7 +84,8 @@ struct TextAliasConverter {
         let text = buffer + typed
         for pattern in patterns where pattern.form.count >= typed.count && text.hasSuffix(pattern.form) {
             guard pattern.boundary.allows(text.dropLast(pattern.form.count).last) else { continue }
-            return Conversion(replacement: pattern.replacement, deleteCount: pattern.form.count - typed.count)
+            return Conversion(replacement: pattern.replacement, deleteCount: pattern.form.count - typed.count,
+                              typed: pattern.spelling)
         }
         return nil
     }

@@ -22,7 +22,10 @@ Keep this file in step with it.
   This works whether or not `<-` is on.
 - Bracket symbols and emoticons convert only **after a space or at the start of a line** (or
   after a click). `note:)`, `f(c)` and the `::` trigger (`::D…`) stay as typed.
-- To keep an alias as typed, turn it off in **Customize…**. Delete after a conversion removes the symbol.
+- Delete right after a conversion puts back what you typed (`→` back to `->`, `↔` back to `<->`),
+  once; a second Delete removes characters as usual. Any other key, a click or an app switch in
+  between makes Delete ordinary again. To keep an alias as typed every time, turn it off in
+  **Customize…**.
 
 ## Your own aliases
 
