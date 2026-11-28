@@ -6,6 +6,8 @@ Write notes under **Unreleased**; `scripts/bump-version.sh` moves them under a d
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-11-29
+
 ### Added
 - ⌫ Delete right after a text alias converts puts back what you typed: → becomes `->` again,
   ↔ becomes `<->`. It works once; a second Delete, or any other key, click or app switch in

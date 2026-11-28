@@ -6,6 +6,17 @@
     <description>Signed MacJi updates.</description>
     <language>en</language>
     <item>
+      <title>MacJi 0.4.2</title>
+      <pubDate>Sat, 28 Nov 2026 18:42:01 GMT</pubDate>
+      <sparkle:version>7</sparkle:version>
+      <sparkle:shortVersionString>0.4.2</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.6</sparkle:minimumSystemVersion>
+      <description sparkle:format="plain-text">### Added
+⌫ Delete after a text alias conversion now puts back your original text.
+  Use Delete once to undo; a second Delete works normally.
+      <enclosure url="https://github.com/mayank-devac/MacJi/releases/download/v0.4.2/MacJi-0.4.2.zip" length="2486083" type="application/octet-stream" sparkle:edSignature="OtaIlLZPeQuVZ16mMDTz25WX4JxDatrOdvK9z8ilsHiVlfT2rmP0Oeoo4pfmTsoLKnysDbz+2+9I7k54dY1rDw==" />
+    </item>
+    <item>
       <title>MacJi 0.4.1</title>
       <pubDate>Sat, 28 Nov 2026 18:12:03 GMT</pubDate>
       <sparkle:version>6</sparkle:version>
