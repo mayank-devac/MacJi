@@ -10,7 +10,7 @@
 #### Usage
 ### scripts/check.sh    run every check, print each problem as file:line, exit 1 if any failed
 # Checks: file headers · banned calls · inline UserDefaults keys · repo_map.md ↔ tree ·
-# shared config values in sync · no tracked signing material.
+# shared config values in sync · no tracked signing material · update feed is valid XML.
 ##################
 
 set -euo pipefail
@@ -109,6 +109,12 @@ found=$( {
     git grep -lIE -e '-----BEGIN [A-Z ]*PRIVATE KEY-----' -- . ':!Upstream'
 } || true)
 report "No tracked signing files or private keys" "$found"
+
+#### 7. Update feed
+### Every install reads dist/appcast.xml from main; one broken tag stops all updates.
+
+found=$(python3 -c 'import sys, xml.etree.ElementTree as ET; ET.parse(sys.argv[1])' dist/appcast.xml 2>&1 | tail -1 || true)
+report "dist/appcast.xml is well-formed XML" "$found"
 
 ##################
 
