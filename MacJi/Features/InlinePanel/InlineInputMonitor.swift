@@ -13,8 +13,10 @@ import AppKit
 
 @MainActor
 final class InlineInputMonitor {
-    /// Return true to keep the key from the app.
-    var onKeyDown: (_ keyCode: UInt16, _ modifiers: NSEvent.ModifierFlags, _ characters: String) -> Bool = { _, _, _ in false }
+    /// Return true to keep the key from the app. `route` types ahead of any later key, and only
+    /// until this call returns.
+    var onKeyDown: (_ keyCode: UInt16, _ modifiers: NSEvent.ModifierFlags, _ characters: String,
+                    _ route: TextInserter.Route) -> Bool = { _, _, _, _ in false }
     /// Any typed-text state is now stale: macOS disabled the tap, or a click may have moved the caret.
     var onInterrupted: () -> Void = {}
 
@@ -37,10 +39,10 @@ final class InlineInputMonitor {
         guard case .stopped = state, AXIsProcessTrusted() else { return }
         let mask = (CGEventMask(1) << CGEventType.keyDown.rawValue) | (CGEventMask(1) << CGEventType.keyUp.rawValue)
         guard let tap = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap,
-            options: .defaultTap, eventsOfInterest: mask, callback: { _, type, event, context in
+            options: .defaultTap, eventsOfInterest: mask, callback: { proxy, type, event, context in
                 guard let context else { return Unmanaged.passUnretained(event) }
                 let consume = MainActor.assumeIsolated {
-                    Unmanaged<InlineInputMonitor>.fromOpaque(context).takeUnretainedValue().shouldConsume(type, event: event)
+                    Unmanaged<InlineInputMonitor>.fromOpaque(context).takeUnretainedValue().shouldConsume(type, event: event, proxy: proxy)
                 }
                 return consume ? nil : Unmanaged.passUnretained(event)
             }, userInfo: Unmanaged.passUnretained(self).toOpaque()) else {
@@ -81,7 +83,7 @@ final class InlineInputMonitor {
     // Characters come from the event itself, so the active keyboard layout is respected.
 
     /// True keeps the event from the app.
-    private func shouldConsume(_ type: CGEventType, event: CGEvent) -> Bool {
+    private func shouldConsume(_ type: CGEventType, event: CGEvent, proxy: CGEventTapProxy) -> Bool {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             consumedKeyUps = []
             onInterrupted()
@@ -96,7 +98,7 @@ final class InlineInputMonitor {
         if type == .keyUp { return consumedKeyUps.remove(keyCode) != nil }
         guard type == .keyDown else { return false }
         let modifiers = NSEvent.ModifierFlags(rawValue: UInt(event.flags.rawValue))
-        guard onKeyDown(keyCode, modifiers, Self.characters(of: event)) else { return false }
+        guard onKeyDown(keyCode, modifiers, Self.characters(of: event), .tap(proxy)) else { return false }
         consumedKeyUps.insert(keyCode)
         return true
     }

@@ -63,11 +63,14 @@ key-down in any app
        TriggerTracker      keeps the last few characters, finds the last trigger + term (::, ##, …)
        EmoticonAutocomplete  else: is the typed run the start of an emoticon? (one set lookup)
        InlinePanelKeys     maps arrows / Return / Shift-Return / Esc / Tab while a panel is open
+       TextInserter       types an alias, or Return's glyph when the panel is up to date, through
+                          the tap so no later key gets ahead
   → next main-queue turn
        InlinePanelModel   kind's catalog + your alias outputs, filter, selection, copy feedback
        CaretLocator       caret rect once per open (falls back to the pointer)
        InlinePanelPlacement + InlinePanelWindow   non-activating panel under the caret
-  → Return: TextInserter deletes what was typed and types the glyph in ≤20-unit chunks
+  → Return with results still queued, or a click: TextInserter deletes what was typed and
+    types the glyph in ≤20-unit chunks
 ```
 
 - The tap exists only while something needs it (a panel, emoticon autocomplete or aliases) **and**

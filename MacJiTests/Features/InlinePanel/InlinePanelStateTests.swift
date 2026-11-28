@@ -40,13 +40,24 @@ struct InlinePanelStateTests {
         #expect(session.claimedAction(keyCode: Self.tabKey, modifiers: [], hasResults: true) == .nextFilter)
     }
 
-    @Test func returnEndsTheSearchAtOnceAndInsertsBeforeHiding() {
+    @Test func returnInsertsInsideTheTapWhenThePanelIsUpToDate() {
         var session = shown()
         let inTap = session.send(.pressed(.insert))
-        #expect(inTap == [.forgetTyping, .later(.insertDue(replacing: 5))])
+        #expect(inTap == [.forgetTyping, .insertSelection(replacing: 5), .later(.closeDue)])
         #expect(session.keyboard == .idle)
-        let later = session.send(.insertDue(replacing: 5))
-        #expect(later == [.insertSelection(replacing: 5), .hide])
+        let later = session.send(.closeDue)
+        #expect(later == [.hide])
+    }
+
+    @Test func returnWaitsForResultsThatAreStillQueued() {
+        var session = shown()
+        let longer = InlinePanelModel.Search.triggered(.init(kind: .emoji, trigger: "::", term: "rock"))
+        _ = session.send(.typed(longer))
+        let inTap = session.send(.pressed(.insert))
+        #expect(inTap == [.forgetTyping, .later(.insertDue(replacing: 6))])
+        _ = session.send(.refreshDue(longer))
+        let later = session.send(.insertDue(replacing: 6))
+        #expect(later == [.insertSelection(replacing: 6), .hide])
         #expect(session.screen == .hidden)
     }
 

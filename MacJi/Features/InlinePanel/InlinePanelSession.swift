@@ -36,6 +36,8 @@ struct InlinePanelSession {
     private(set) var screen = Screen.hidden
     /// Numbers each copy, so the delay of an earlier one can't close the panel.
     private var copies = 0
+    /// Events sent with `Effect.later` that have not arrived; with none, the panel is up to date.
+    private var pending = 0
 
     var isOnScreen: Bool { screen != .hidden }
 
@@ -57,7 +59,7 @@ struct InlinePanelSession {
         case picked(Glyph)
         /// The typed text can no longer be trusted: app switch, click, tap or settings change.
         case interrupted
-        /// These arrive a main-queue turn after their key, through `Effect.later`.
+        /// These arrive a main-queue turn after their key, only through `Effect.later`.
         case refreshDue(Search?)
         case moveDue(MenuKey)
         case filterDue(forward: Bool)
@@ -67,6 +69,13 @@ struct InlinePanelSession {
         /// These answer an effect.
         case copyFinished(succeeded: Bool)
         case copyDelayElapsed(copy: Int)
+
+        fileprivate var arrivesLater: Bool {
+            switch self {
+            case .refreshDue, .moveDue, .filterDue, .insertDue, .copyDue, .closeDue: true
+            case .typed, .typedInOwnWindow, .pressed, .picked, .interrupted, .copyFinished, .copyDelayElapsed: false
+            }
+        }
     }
 
     enum Effect: Equatable {
@@ -110,8 +119,16 @@ struct InlinePanelSession {
     //// Transitions
     /// A refresh applies even after Return or Esc ended the search: it was queued first, and the
     /// queued action acts on the results it brings.
+    // `pending` counts what is still queued, so Return knows whether the results are current.
 
     mutating func send(_ event: Event) -> [Effect] {
+        if event.arrivesLater { pending = max(0, pending - 1) }
+        let effects = transition(event)
+        pending += effects.count(where: { if case .later = $0 { true } else { false } })
+        return effects
+    }
+
+    private mutating func transition(_ event: Event) -> [Effect] {
         switch (keyboard, screen, event) {
         case (_, _, .typed(let search)):
             keyboard = search.map(Keyboard.searching) ?? .idle
@@ -182,7 +199,10 @@ struct InlinePanelSession {
             return [.later(.filterDue(forward: action == .nextFilter))]
         case .insert:
             keyboard = .idle
-            return [.forgetTyping, .later(.insertDue(replacing: search.typed.count))]
+            let length = search.typed.count
+            // Up to date: type inside the tap, ahead of later keys; the window closes a turn later.
+            guard isOnScreen, pending == 0 else { return [.forgetTyping, .later(.insertDue(replacing: length))] }
+            return [.forgetTyping, .insertSelection(replacing: length), .later(.closeDue)]
         case .copy:
             keyboard = .idle
             return [.forgetTyping, .later(.copyDue)]

@@ -255,6 +255,9 @@ works in any UI and never reaches into a specific controller.
   scripts drop characters that normalise to another (Ω OHM SIGN) and dedupe on NFC.
 - **Synthetic text goes in ≤20 UTF-16-unit chunks** on character boundaries (`TextInserter.chunks`);
   longer key events are truncated by apps.
+- **A replacement made inside the tap callback goes through the tap proxy**
+  (`TextInserter.Route.tap`). Posted to the HID stream it lands behind keys already on their way,
+  and its deletes then remove the wrong characters. The proxy is never kept past the callback.
 - **Custom alias IDs start with `custom-`**; entries `CustomTextAliasCodec` can't read are kept and
   written back, never dropped. `CustomAliasKeys` field names are permanent.
 - **Recents are one store** (`emojiRecents`, up to 72); each picker tab shows its own 24 by catalog

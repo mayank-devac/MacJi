@@ -36,7 +36,7 @@ final class InlinePanelController {
     }
 
     func start() {
-        monitor.onKeyDown = { [weak self] in self?.handleKeyDown($0, $1, $2) ?? false }
+        monitor.onKeyDown = { [weak self] in self?.handleKeyDown($0, $1, $2, route: $3) ?? false }
         monitor.onInterrupted = { [weak self] in self?.send(.interrupted) }
         // Switching apps moves the caret; it is also a cheap moment to retry the tap after
         // Accessibility was granted, and to report a background app whose Secure Input hides
@@ -115,21 +115,22 @@ final class InlinePanelController {
     ////////////////////
     //// Key handling (runs inside the event tap)
     /// While a panel is open, its keys are consumed and handled on the next main-queue turn.
-    /// A key that completes a text alias is consumed and its replacement posted right here, before
-    /// the callback returns, so a key typed straight after it can't reach the app first; every
-    /// other key passes through and updates the buffer.
+    /// Two replacements are typed right here, through the tap, so a key typed straight after them
+    /// can't reach the app first: a completed text alias, and Return while the panel shows what
+    /// was typed. Every other key passes through and updates the buffer.
     // The buffer is updated synchronously so fast typing never races the panel. Nothing is
     // queued while nothing is being typed for a panel and no panel is showing. Typing in MacJi's
     // own windows (the trigger field, the picker search) never opens a panel; the panel itself
     // is non-activating, so MacJi is only active while one of those windows has focus.
 
-    private func handleKeyDown(_ keyCode: UInt16, _ modifiers: NSEvent.ModifierFlags, _ characters: String) -> Bool {
+    private func handleKeyDown(_ keyCode: UInt16, _ modifiers: NSEvent.ModifierFlags, _ characters: String,
+                               route: TextInserter.Route) -> Bool {
         guard !NSApp.isActive else {
             send(.typedInOwnWindow)
             return false
         }
         if let action = session.claimedAction(keyCode: keyCode, modifiers: modifiers, hasResults: !model.results.isEmpty) {
-            send(.pressed(action))
+            send(.pressed(action), typingThrough: route)
             return true
         }
         let key = TypedKey(keyCode: keyCode, modifiers: modifiers, characters: characters)
@@ -137,7 +138,7 @@ final class InlinePanelController {
         if let conversion {
             for _ in 0..<conversion.deleteCount { tracker.apply(.deleteBackward) }
             tracker.apply(.text(conversion.replacement))
-            TextInserter.replace(characterCount: conversion.deleteCount, with: conversion.replacement)
+            TextInserter.replace(characterCount: conversion.deleteCount, with: conversion.replacement, through: route)
         } else {
             tracker.apply(key)
         }
@@ -157,11 +158,13 @@ final class InlinePanelController {
     //// Effects
     /// `InlinePanelSession` decides what happens; this is the only place it touches the world.
 
-    private func send(_ event: InlinePanelSession.Event) {
-        session.send(event).forEach(run)
+    // Only a key still inside the event tap passes a tap route.
+
+    private func send(_ event: InlinePanelSession.Event, typingThrough route: TextInserter.Route = .hidStream) {
+        for effect in session.send(event) { run(effect, typingThrough: route) }
     }
 
-    private func run(_ effect: InlinePanelSession.Effect) {
+    private func run(_ effect: InlinePanelSession.Effect, typingThrough route: TextInserter.Route) {
         switch effect {
         case .later(let event):
             DispatchQueue.main.async { [weak self] in self?.send(event) }
@@ -182,9 +185,9 @@ final class InlinePanelController {
         case .cycleFilter(let forward):
             model.send(.cycledFilter(forward: forward))
         case .insertSelection(let length):
-            if let glyph = model.chosenGlyph { replace(length, with: glyph) }
+            if let glyph = model.chosenGlyph { replace(length, with: glyph, through: route) }
         case .insert(let glyph, let length):
-            replace(length, with: glyph)
+            replace(length, with: glyph, through: route)
         case .copySelection:
             send(.copyFinished(succeeded: copySelection()))
         case .beep:
@@ -197,9 +200,9 @@ final class InlinePanelController {
         }
     }
 
-    private func replace(_ length: Int, with glyph: Glyph) {
+    private func replace(_ length: Int, with glyph: Glyph, through route: TextInserter.Route) {
+        TextInserter.replace(characterCount: length, with: glyph.text, through: route)
         recents.record(glyph.text)
-        TextInserter.replace(characterCount: length, with: glyph.text)
     }
 
     private func copySelection() -> Bool {

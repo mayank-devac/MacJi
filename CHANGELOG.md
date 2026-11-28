@@ -6,6 +6,11 @@ Write notes under **Unreleased**; `scripts/bump-version.sh` moves them under a d
 
 ## [Unreleased]
 
+### Fixed
+- ⌨️ A key typed straight after a text alias, or after Return in the panel, no longer gets in
+  front of the replacement. Return can still be overtaken if the panel hasn't caught up with your
+  typing.
+
 ## [0.4.0] - 2026-11-27
 
 Feedback from inside the app 💬
