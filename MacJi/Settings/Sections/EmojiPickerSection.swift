@@ -3,9 +3,8 @@
 //  MacJi
 //
 //  Created: 2026-11-26
-//  The global picker shortcut: a recorder plus Reset to Default.
-//  Replaces Octopus's custom recorder (octopus/UI/KeyboardShortcuts/KeyboardShortcutRecorder.swift)
-//  with the package's own, because one shortcut needs no second event tap.
+//  The global picker shortcut: a recorder plus Reset to Default, and a warning when the
+//  shortcut can't be used.
 //
 
 import KeyboardShortcuts
@@ -15,23 +14,27 @@ struct EmojiPickerSection: View {
     @Binding var showsSymbols: Bool
     @Binding var showsEmoticons: Bool
     @State private var isDefault = Self.shortcutIsDefault
-    /// Bumped by Reset so the recorder redraws with the restored shortcut.
-    @State private var recorderID = 0
+    @State private var message: String?
 
     var body: some View {
         Section {
             LabeledContent(SettingsStrings.shortcutLabel) {
                 HStack {
-                    KeyboardShortcuts.Recorder(for: .showEmojiPicker) { _ in isDefault = Self.shortcutIsDefault }
-                        .frame(width: SettingsMetrics.shortcutFieldWidth)
-                        .id(recorderID)
+                    ShortcutRecorder(name: .showEmojiPicker) {
+                        isDefault = Self.shortcutIsDefault
+                    } onMessage: { message = $0 }
+                    .frame(width: SettingsMetrics.shortcutFieldWidth)
                     Button(SettingsStrings.resetShortcut) {
                         KeyboardShortcuts.reset(.showEmojiPicker)
                         isDefault = Self.shortcutIsDefault
-                        recorderID += 1
+                        message = nil
                     }
                     .disabled(isDefault)
                 }
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            if let message {
+                SettingsHint(text: message, symbol: SymbolNames.attention, tint: Palette.attention)
             }
             Toggle(SettingsStrings.pickerSymbolsTab, isOn: $showsSymbols)
             Toggle(SettingsStrings.pickerEmoticonsTab, isOn: $showsEmoticons)

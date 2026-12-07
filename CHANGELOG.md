@@ -9,6 +9,10 @@ Write notes under **Unreleased**; `scripts/bump-version.sh` moves them under a d
 ### Fixed
 - ⌨️ The ✕ in Settings › Emoji Picker › Open picker now clears the shortcut, so you can record
   a new one. Before, clicking it only selected the old shortcut (KeyboardShortcuts 3.1.0).
+- ⌨️ Recording a shortcut that another app already uses no longer triggers that app. MacJi
+  saves it and warns that the other app (or macOS) uses it too.
+- 🔤 The picker shortcut field is wide enough to show "⌃⌥⌘Space" in full.
+- 🪟 The Settings window opens centred and stays in place.
 
 ## [0.4.2] - 2026-11-29
 

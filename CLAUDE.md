@@ -13,7 +13,10 @@ MacJi is an open-source macOS menu-bar app for emoji. Its features:
 2. **Emoji picker** – a menu-bar popover (also opened by a global shortcut) with search,
    categories, recents and keyboard navigation, on Emoji / Symbols / Emoticons tabs (⌘1–⌘3,
    `PickerTab`; `pickerShowsSymbols`, `pickerShowsEmoticons`, last tab in `pickerLastTab`).
-   Return copies, Option-Return copies and stays open.
+   Return copies, Option-Return copies and stays open. Its shortcut is recorded by
+   `ShortcutRecorder`: an event tap takes every key while recording, so a shortcut another app
+   owns is caught instead of triggered, and `ShortcutConflict` warns when MacJi's menu, macOS or
+   another app already uses it.
 3. **Frequent-emoji ranking** – the inline panels list used glyphs first, most used first, when they
    match by prefix (`GlyphSearch.ranked(useCounts:)`, counts in `GlyphRecents`). Setting
    `rankFrequentlyUsedEmoji`, default on. The picker keeps the plain ranking.

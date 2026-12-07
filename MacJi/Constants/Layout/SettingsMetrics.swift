@@ -20,6 +20,8 @@ enum SettingsMetrics {
     static let statusIconSize: CGFloat = 14
     static let triggerFieldWidth: CGFloat = 72
     static let shortcutFieldWidth: CGFloat = 170
+    static let shortcutButtonSpacing: CGFloat = 4
+    static let shortcutClearWidth: CGFloat = 18
     static let aboutIconSize: CGFloat = 56
     static let aboutSpacing: CGFloat = 12
     static let linkSpacing: CGFloat = 16

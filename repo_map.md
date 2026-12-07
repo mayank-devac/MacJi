@@ -145,6 +145,9 @@ MacJi/ — the app target (synchronised folder: new files are picked up automati
       QuitButton.swift — Quit MacJi icon button
       SettingsHint.swift — small explanatory or error line under a control
       SettingsStatusRow.swift — status row with symbol, explanation and optional fix-it button
+      ShortcutCapture.swift — recording phases (waiting, holding, finished); saves on the key's release
+      ShortcutConflict.swift — who already owns a shortcut: MacJi's menu, macOS, or another app
+      ShortcutRecorder.swift — picker shortcut recorder; an event tap takes keys while recording
       TriggerField.swift — trigger text field with live validation and the reason for a rejection
     Feedback/ — Send Feedback: the sheet and the report it builds
       FeedbackDetails.swift — the anonymous technical details: MacJi and macOS versions, Accessibility, Secure Input
@@ -159,7 +162,7 @@ MacJi/ — the app target (synchronised folder: new files are picked up automati
     Sections/ — one view per Settings section
       AboutSection.swift — version, Send Feedback…, links, Built on Octopus, Quit icon
       AliasesSection.swift — Aliases switch, Customize…, show-in-search switch, and a note when nothing watches the keyboard
-      EmojiPickerSection.swift — picker shortcut recorder and reset, Symbols and Emoticons tab switches
+      EmojiPickerSection.swift — picker shortcut recorder, reset and conflict warning, Symbols and Emoticons tab switches
       EmoticonsSection.swift — Emoticons switch, "Suggest as you type" − N + stepper (with Off), optional trigger
       InlinePanelsSection.swift — emoji and symbol panel switches and triggers, frequency ranking
       LoginItemSection.swift — Open at login switch, under Accessibility, with approval and error hints
@@ -168,7 +171,7 @@ MacJi/ — the app target (synchronised folder: new files are picked up automati
       UpdatesSection.swift — automatic updates, Check Now and the last check time
     SettingsMigrator.swift — schema version and ordered, idempotent migrations
     SettingsView.swift — the single grouped Form
-    SettingsWindowController.swift — the Settings window: size limits, position autosave, activation
+    SettingsWindowController.swift — the Settings window: size limits, centred and not movable, activation
   Shared/ — code used by both features
     AX/ — Accessibility API helpers
       AXValueReader.swift — checked reads of AX attributes (no force casts)
@@ -241,6 +244,7 @@ MacJiTests/ — Swift Testing suites, mirroring MacJi/
     FeedbackReportTests.swift — details only when included, URL encoding, field ids match the issue forms
     FeedbackSheetPhaseTests.swift — the Copied mark needs a hand-off and ends with an edit
     SettingsTests.swift — migrations, idempotence, per-key fallback
+    ShortcutCaptureTests.swift — modifier rule, Escape, save on release
   Shared/ — shared code tests
     AX/ — AX helper tests
       CaretLocatorTests.swift — rejects field, paragraph and off-screen caret rects
