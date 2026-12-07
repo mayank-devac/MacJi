@@ -9,16 +9,17 @@
 import CoreGraphics
 
 enum SettingsMetrics {
-    // Window: fixed width, resizable height only
+    // Window: fixed size
     static let width: CGFloat = 480
-    static let initialHeight: CGFloat = 720
-    static let minHeight: CGFloat = 420
-    static let maxHeight: CGFloat = 1400
+    static let height: CGFloat = 720
 
     // Rows
     static let rowSpacing: CGFloat = 4
     static let statusIconSize: CGFloat = 14
     static let triggerFieldWidth: CGFloat = 72
+    static let shortcutFieldWidth: CGFloat = 170
+    static let shortcutButtonSpacing: CGFloat = 4
+    static let shortcutClearWidth: CGFloat = 18
     static let aboutIconSize: CGFloat = 56
     static let aboutSpacing: CGFloat = 12
     static let linkSpacing: CGFloat = 16

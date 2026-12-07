@@ -301,8 +301,9 @@ or open MacJi again from Applications or Spotlight, which also works when the ic
 
 - **Accessibility:** status, Grant Access, and a warning while Secure Input is on. Below it,
   **Open at login**.
-- **Emoji Picker:** record a different shortcut, or reset it to ⌃⌥⌘Space. Show or hide the
-  Symbols and Emoticons tabs.
+- **Emoji Picker:** record a different shortcut, or reset it to ⌃⌥⌘Space. If macOS or another
+  app already uses the keys you press, MacJi saves them and warns you instead of triggering that app. Show or
+  hide the Symbols and Emoticons tabs.
 - **Inline Panels:** turn the emoji and symbol panels on or off and change their triggers (up to
   four characters, with a symbol such as `:` or `#` so they never fire inside ordinary words; no
   trigger may contain another). Turn frequency ranking on or off.
