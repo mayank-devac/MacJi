@@ -3,8 +3,8 @@
 //  MacJi
 //
 //  Created: 2026-11-26
-//  The Settings window: created once, fixed width and resizable height, centred and not
-//  movable, and comes to the front even though MacJi has no Dock icon.
+//  The Settings window: created once, fixed size, remembers its position, and comes to the
+//  front even though MacJi has no Dock icon.
 //
 
 import AppKit
@@ -37,16 +37,20 @@ final class SettingsWindowController {
         host.sizingOptions = []
         let window = NSWindow(contentViewController: host)
         window.title = SettingsStrings.windowTitle
-        window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+        window.styleMask = [.titled, .closable, .miniaturizable]
         window.collectionBehavior = [.moveToActiveSpace]
         window.isReleasedWhenClosed = false
-        window.isMovable = false
-        window.contentMinSize = NSSize(width: SettingsMetrics.width, height: SettingsMetrics.minHeight)
-        window.contentMaxSize = NSSize(width: SettingsMetrics.width, height: SettingsMetrics.maxHeight)
-        window.setContentSize(NSSize(width: SettingsMetrics.width, height: SettingsMetrics.initialHeight))
-        window.setFrameUsingName(PreferenceKeys.settingsWindowAutosave)
+        let size = NSSize(width: SettingsMetrics.width, height: SettingsMetrics.height)
+        if window.setFrameUsingName(PreferenceKeys.settingsWindowAutosave) {
+            // A frame saved while the window was resizable may have another height; keep its top edge.
+            let topLeft = NSPoint(x: window.frame.minX, y: window.frame.maxY)
+            window.setContentSize(size)
+            window.setFrameTopLeftPoint(topLeft)
+        } else {
+            window.setContentSize(size)
+            window.center()
+        }
         window.setFrameAutosaveName(PreferenceKeys.settingsWindowAutosave)
-        window.center()
         self.window = window
         return window
     }

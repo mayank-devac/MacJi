@@ -171,7 +171,7 @@ MacJi/ — the app target (synchronised folder: new files are picked up automati
       UpdatesSection.swift — automatic updates, Check Now and the last check time
     SettingsMigrator.swift — schema version and ordered, idempotent migrations
     SettingsView.swift — the single grouped Form
-    SettingsWindowController.swift — the Settings window: size limits, centred and not movable, activation
+    SettingsWindowController.swift — the Settings window: fixed size, position autosave, activation
   Shared/ — code used by both features
     AX/ — Accessibility API helpers
       AXValueReader.swift — checked reads of AX attributes (no force casts)

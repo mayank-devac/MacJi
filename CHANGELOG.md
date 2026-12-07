@@ -12,7 +12,7 @@ Write notes under **Unreleased**; `scripts/bump-version.sh` moves them under a d
 - ⌨️ Recording a shortcut that another app already uses no longer triggers that app. MacJi
   saves it and warns that the other app (or macOS) uses it too.
 - 🔤 The picker shortcut field is wide enough to show "⌃⌥⌘Space" in full.
-- 🪟 The Settings window opens centred and stays in place.
+- 🪟 The Settings window keeps one size; you can still move it.
 
 ## [0.4.2] - 2026-11-29
 

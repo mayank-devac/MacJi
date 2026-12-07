@@ -9,11 +9,9 @@
 import CoreGraphics
 
 enum SettingsMetrics {
-    // Window: fixed width, resizable height only
+    // Window: fixed size
     static let width: CGFloat = 480
-    static let initialHeight: CGFloat = 720
-    static let minHeight: CGFloat = 420
-    static let maxHeight: CGFloat = 1400
+    static let height: CGFloat = 720
 
     // Rows
     static let rowSpacing: CGFloat = 4
