@@ -3,7 +3,7 @@
 //  MacJi
 //
 //  Created: 2026-11-26
-//  The global picker shortcut: a recorder plus Reset to Default, and a warning when the
+//  The global picker shortcut: a recorder plus Reset, and a warning when the
 //  shortcut can't be used.
 //
 

@@ -97,7 +97,7 @@ struct ShortcutRecorder: NSViewRepresentable {
         // A click anywhere outside this control, or Settings losing focus, ends the recording.
 
         @objc private func toggleRecording() {
-            if case .on = recording { finishRecording(); return }
+            if case .on = recording { cancel(); return }
             guard let window, window.makeFirstResponder(recordButton) else { return }
             onMessage(nil)
             let hotKeysWereEnabled = KeyboardShortcuts.isEnabled
@@ -131,7 +131,8 @@ struct ShortcutRecorder: NSViewRepresentable {
             refresh()
         }
 
-        private func cancel(message: String) {
+        /// Ends a recording that saved nothing; its hint (nil clears it) replaces the needs-modifier one.
+        private func cancel(message: String? = nil) {
             guard case .on = recording else { return }
             finishRecording()
             onMessage(message)
@@ -174,14 +175,14 @@ struct ShortcutRecorder: NSViewRepresentable {
             return (port, source)
         }
 
-        /// True keeps the key from every app.
+        /// True keeps the key from every app. Ending the recording waits for the next main-queue turn.
         private func shouldConsume(_ type: CGEventType, event: CGEvent) -> Bool {
             if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-                cancel(message: SettingsStrings.recordingInterrupted)
+                later { $0.cancel(message: SettingsStrings.recordingInterrupted) }
                 return false
             }
             guard window?.isKeyWindow == true else {
-                cancel(message: SettingsStrings.recordingLostFocus)
+                later { $0.cancel(message: SettingsStrings.recordingLostFocus) }
                 return false
             }
             let keyCode = UInt16(event.getIntegerValueField(.keyboardEventKeycode))
@@ -189,6 +190,12 @@ struct ShortcutRecorder: NSViewRepresentable {
             let modifiers = NSEvent.ModifierFlags(rawValue: UInt(event.flags.rawValue))
             let isRepeat = event.getIntegerValueField(.keyboardEventAutorepeat) != 0
             return send(.press(.init(keyCode: keyCode, modifiers: modifiers, isRepeat: isRepeat)))
+        }
+
+        private func later(_ work: @escaping @MainActor (Control) -> Void) {
+            DispatchQueue.main.async { [weak self] in
+                MainActor.assumeIsolated { if let self { work(self) } }
+            }
         }
 
         //////////////////
@@ -209,7 +216,7 @@ struct ShortcutRecorder: NSViewRepresentable {
                 return send(.release(keyCode: event.keyCode))
             case .leftMouseDown, .rightMouseDown, .otherMouseDown:
                 if event.window !== window || !bounds.contains(convert(event.locationInWindow, from: nil)) {
-                    finishRecording()
+                    cancel()
                 }
                 return false
             default:
@@ -221,28 +228,33 @@ struct ShortcutRecorder: NSViewRepresentable {
 
         ////////////////////
         //// Run the capture
-        /// Every key is kept from apps while recording. Saving waits for the next main-queue turn:
-        /// the conflict check and any SwiftUI update must not run inside the tap callback.
+        /// Every key is kept from apps while recording. Only the capture moves inside the tap
+        /// callback; its effect (titles, hints, removing the tap, the conflict check, saving) runs
+        /// on the next main-queue turn.
+        // An effect queued after the recording ended is dropped.
 
         /// True keeps the key from apps.
         private func send(_ event: ShortcutCapture.Event) -> Bool {
             guard case .on(var session) = recording else { return false }
             let effect = session.capture.send(event)
             recording = .on(session)
+            later { $0.apply(effect) }
+            return true
+        }
+
+        private func apply(_ effect: ShortcutCapture.Effect) {
+            guard case .on = recording else { return }
             switch effect {
             case .none:
                 refresh()
             case .needsModifier:
                 onMessage(SettingsStrings.shortcutNeedsModifier)
             case .cancel:
-                finishRecording()
+                cancel()
             case .save(let shortcut):
                 finishRecording()
-                DispatchQueue.main.async { [weak self] in
-                    MainActor.assumeIsolated { self?.save(shortcut) }
-                }
+                save(shortcut)
             }
-            return true
         }
 
         /// A conflict is checked before MacJi registers the shortcut, so MacJi never counts as the

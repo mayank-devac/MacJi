@@ -40,18 +40,22 @@ final class SettingsWindowController {
         window.styleMask = [.titled, .closable, .miniaturizable]
         window.collectionBehavior = [.moveToActiveSpace]
         window.isReleasedWhenClosed = false
-        let size = NSSize(width: SettingsMetrics.width, height: SettingsMetrics.height)
-        if window.setFrameUsingName(PreferenceKeys.settingsWindowAutosave) {
-            // A frame saved while the window was resizable may have another height; keep its top edge.
-            let topLeft = NSPoint(x: window.frame.minX, y: window.frame.maxY)
-            window.setContentSize(size)
-            window.setFrameTopLeftPoint(topLeft)
-        } else {
-            window.setContentSize(size)
-            window.center()
-        }
+        let restored = window.setFrameUsingName(PreferenceKeys.settingsWindowAutosave)
+        // A frame saved while the window was resizable may have another height; keep its top edge.
+        let topLeft = NSPoint(x: window.frame.minX, y: window.frame.maxY)
+        window.setContentSize(Self.contentSize(for: window))
+        if restored { window.setFrameTopLeftPoint(topLeft) } else { window.center() }
         window.setFrameAutosaveName(PreferenceKeys.settingsWindowAutosave)
         self.window = window
         return window
+    }
+
+    /// The window can't be resized, so on a short screen it is made to fit; the Form scrolls.
+    private static func contentSize(for window: NSWindow) -> NSSize {
+        guard let screen = window.screen ?? NSScreen.main else {
+            return NSSize(width: SettingsMetrics.width, height: SettingsMetrics.height)
+        }
+        let titleBar = NSWindow.frameRect(forContentRect: .zero, styleMask: window.styleMask).height
+        return NSSize(width: SettingsMetrics.width, height: min(SettingsMetrics.height, screen.visibleFrame.height - titleBar))
     }
 }
