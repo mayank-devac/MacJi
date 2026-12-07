@@ -42,6 +42,6 @@ struct EmojiPickerSection: View {
     }
 
     private static var shortcutIsDefault: Bool {
-        KeyboardShortcuts.getShortcut(for: .showEmojiPicker) == KeyboardShortcuts.Name.showEmojiPicker.defaultShortcut
+        KeyboardShortcuts.getShortcut(for: .showEmojiPicker) == KeyboardShortcuts.Name.showEmojiPicker.initialShortcut
     }
 }

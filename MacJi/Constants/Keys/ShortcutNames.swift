@@ -16,7 +16,7 @@ import KeyboardShortcuts
 // and is not one of macOS's own symbolic hotkeys (⌃Space, ⌃⌥Space, ⌘Space, ⇧⌘Space are).
 
 extension KeyboardShortcuts.Name {
-    static let showEmojiPicker = Self("showEmojiPicker", default: .init(.space, modifiers: [.control, .option, .command]))
+    static let showEmojiPicker = Self("showEmojiPicker", initial: .init(.space, modifiers: [.control, .option, .command]))
 }
 
 //// Settings → Emoji Picker → Reset restores this default.

@@ -395,7 +395,7 @@
 			repositoryURL = "https://github.com/sindresorhus/KeyboardShortcuts";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 2.3.0;
+				minimumVersion = 3.1.0;
 			};
 		};
 		4D4A00000000000000000612 /* XCRemoteSwiftPackageReference "Sparkle" */ = {

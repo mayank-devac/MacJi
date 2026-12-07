@@ -6,6 +6,10 @@ Write notes under **Unreleased**; `scripts/bump-version.sh` moves them under a d
 
 ## [Unreleased]
 
+### Fixed
+- ⌨️ The ✕ in Settings › Emoji Picker › Open picker now clears the shortcut, so you can record
+  a new one. Before, clicking it only selected the old shortcut (KeyboardShortcuts 3.1.0).
+
 ## [0.4.2] - 2026-11-29
 
 ### Added
