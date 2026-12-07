@@ -6,6 +6,21 @@
     <description>Signed MacJi updates.</description>
     <language>en</language>
     <item>
+      <title>MacJi 0.4.3</title>
+      <pubDate>Mon, 07 Dec 2026 07:34:33 GMT</pubDate>
+      <sparkle:version>8</sparkle:version>
+      <sparkle:shortVersionString>0.4.3</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.6</sparkle:minimumSystemVersion>
+      <description sparkle:format="plain-text">### Fixed
+- ⌨️ The ✕ in Settings › Emoji Picker › Open picker now clears the shortcut, so you can record
+  a new one. Before, clicking it only selected the old shortcut (KeyboardShortcuts 3.1.0).
+- ⌨️ Recording a shortcut that another app already uses no longer triggers that app. MacJi
+  saves it and warns that the other app (or macOS) uses it too.
+- 🔤 The picker shortcut field is wide enough to show "⌃⌥⌘Space" in full.
+- 🪟 The Settings window keeps one size; you can still move it.</description>
+      <enclosure url="https://github.com/mayank-devac/MacJi/releases/download/v0.4.3/MacJi-0.4.3.zip" length="2591061" type="application/octet-stream" sparkle:edSignature="OhV/U2LbNpLTxut23gcMyZ2icbC6p0djAKB6zwhGcRKm8Yc6/vngSmJnemgbcYLmF8vHjU4eGzYWPsTzcDF0BA==" />
+    </item>
+    <item>
       <title>MacJi 0.4.2</title>
       <pubDate>Sat, 28 Nov 2026 18:42:01 GMT</pubDate>
       <sparkle:version>7</sparkle:version>
