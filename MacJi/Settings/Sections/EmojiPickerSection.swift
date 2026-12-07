@@ -23,6 +23,7 @@ struct EmojiPickerSection: View {
             LabeledContent(SettingsStrings.shortcutLabel) {
                 HStack {
                     KeyboardShortcuts.Recorder(for: .showEmojiPicker) { _ in isDefault = Self.shortcutIsDefault }
+                        .frame(width: SettingsMetrics.shortcutFieldWidth)
                         .id(recorderID)
                     Button(SettingsStrings.resetShortcut) {
                         KeyboardShortcuts.reset(.showEmojiPicker)

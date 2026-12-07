@@ -3,8 +3,8 @@
 //  MacJi
 //
 //  Created: 2026-11-26
-//  The Settings window: created once, fixed width and resizable height, remembers its
-//  position, and comes to the front even though MacJi has no Dock icon.
+//  The Settings window: created once, fixed width and resizable height, centred and not
+//  movable, and comes to the front even though MacJi has no Dock icon.
 //
 
 import AppKit
@@ -40,11 +40,13 @@ final class SettingsWindowController {
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
         window.collectionBehavior = [.moveToActiveSpace]
         window.isReleasedWhenClosed = false
+        window.isMovable = false
         window.contentMinSize = NSSize(width: SettingsMetrics.width, height: SettingsMetrics.minHeight)
         window.contentMaxSize = NSSize(width: SettingsMetrics.width, height: SettingsMetrics.maxHeight)
         window.setContentSize(NSSize(width: SettingsMetrics.width, height: SettingsMetrics.initialHeight))
-        if !window.setFrameUsingName(PreferenceKeys.settingsWindowAutosave) { window.center() }
+        window.setFrameUsingName(PreferenceKeys.settingsWindowAutosave)
         window.setFrameAutosaveName(PreferenceKeys.settingsWindowAutosave)
+        window.center()
         self.window = window
         return window
     }
