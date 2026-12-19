@@ -45,6 +45,10 @@ enum Palette {
     static let error = Color.red
     /// "Paused by …" in the menu and Settings, and the menu-bar pause icon.
     static let paused = Color.red
+    /// The menu-bar pause sign while the user paused MacJi from its menu.
+    static let userPaused = Color.yellow
+    /// The dot on the menu-bar rocket while an update waits.
+    static let updateDot = Color.accentColor
 }
 
 //// Status colours always come with an icon and text, never colour alone.

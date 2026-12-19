@@ -6,7 +6,8 @@
 //  The menu-bar icon: a click opens the picker, a right-click (or Control-click) opens a menu
 //  with Pause, Settings, Check for Updates and Quit. Paused from that menu the rocket becomes a
 //  pause sign; while another app's Secure Input pauses MacJi it is a red pause sign and the menu
-//  leads with "Paused by …" and How to fix….
+//  leads with "Paused by …" and How to fix…. An update a scheduled check found adds a dot to the
+//  rocket and an "Update to MacJi …" row.
 //  Ported from Octopus: octopus/UI/EmojiPicker/EmojiPickerController.swift
 //
 
@@ -34,11 +35,14 @@ final class StatusItemController: NSObject {
     private var state = State.removed
     private var pausedBy: SecureInputHolder?
     private var pausedByUser = false
+    private var waitingUpdate: String?
     private lazy var menu = makeMenu()
     private let pausedItem = NSMenuItem()
     private let howToFixItem = NSMenuItem()
     private let pausedSeparator = NSMenuItem.separator()
     private let pauseItem = NSMenuItem()
+    private let updateItem = NSMenuItem()
+    private let updateSeparator = NSMenuItem.separator()
 
     /// The icon's button while it is shown; the picker hangs under it.
     var visibleButton: NSStatusBarButton? {
@@ -89,6 +93,13 @@ final class StatusItemController: NSObject {
         showPauseState()
     }
 
+    /// A scheduled check found this version and is waiting for the user; `nil` clears the reminder.
+    func setWaitingUpdate(_ version: String?) {
+        guard version != waitingUpdate else { return }
+        waitingUpdate = version
+        showPauseState()
+    }
+
     func setPausedByUser(_ paused: Bool) {
         guard paused != pausedByUser else { return }
         pausedByUser = paused
@@ -100,11 +111,16 @@ final class StatusItemController: NSObject {
             if pausedByUser {
                 button.image = Self.userPausedImage()
                 button.toolTip = MenuBarStrings.pausedHelp
+            } else if let pausedBy {
+                button.image = Self.pausedImage(for: pausedBy)
+                button.toolTip = PermissionStrings.pausedBy(pausedBy.name)
             } else {
-                button.image = pausedBy.map(Self.pausedImage(for:)) ?? Self.rocketImage()
-                button.toolTip = pausedBy.map { PermissionStrings.pausedBy($0.name) } ?? MenuBarStrings.iconHelp
+                button.image = waitingUpdate == nil ? Self.rocketImage() : Self.rocketWithUpdateDot()
+                button.toolTip = waitingUpdate.map(MenuBarStrings.updateAvailable) ?? MenuBarStrings.iconHelp
             }
         }
+        updateItem.title = waitingUpdate.map(MenuBarStrings.updateAvailable) ?? ""
+        [updateItem, updateSeparator].forEach { $0.isHidden = waitingUpdate == nil }
         pauseItem.title = pausedByUser ? MenuBarStrings.resume : MenuBarStrings.pause
         let title = pausedBy.map { PermissionStrings.pausedBy($0.name) } ?? ""
         pausedItem.attributedTitle = NSAttributedString(string: title, attributes: [.foregroundColor: NSColor(Palette.paused)])
@@ -119,8 +135,27 @@ final class StatusItemController: NSObject {
     }
 
     private static func userPausedImage() -> NSImage? {
-        let image = NSImage(systemSymbolName: SymbolNames.menuBarUserPaused, accessibilityDescription: MenuBarStrings.pausedHelp)
-        image?.isTemplate = true
+        let colour = NSImage.SymbolConfiguration(paletteColors: [NSColor(Palette.userPaused)])
+        let image = NSImage(systemSymbolName: SymbolNames.menuBarUserPaused, accessibilityDescription: MenuBarStrings.pausedHelp)?
+            .withSymbolConfiguration(colour)
+        image?.isTemplate = false
+        return image
+    }
+
+    /// The rocket in the menu bar's text colour with a dot in its top-right corner. Drawn on each
+    /// redraw, so the rocket still follows a light or dark menu bar without being a template.
+    private static func rocketWithUpdateDot() -> NSImage? {
+        guard let rocket = rocketImage() else { return nil }
+        let image = NSImage(size: rocket.size, flipped: false) { rect in
+            rocket.draw(in: rect)
+            NSColor.labelColor.set()
+            rect.fill(using: .sourceAtop)
+            let side = rect.width * MenuBarMetrics.updateDotFraction
+            NSColor(Palette.updateDot).setFill()
+            NSBezierPath(ovalIn: CGRect(x: rect.maxX - side, y: rect.maxY - side, width: side, height: side)).fill()
+            return true
+        }
+        image.accessibilityDescription = MenuBarStrings.iconDescription
         return image
     }
 
@@ -188,6 +223,10 @@ final class StatusItemController: NSObject {
         }
         howToFixItem.title = PermissionStrings.howToFix
         menu.addItem(pausedSeparator)
+        updateItem.target = self
+        updateItem.action = #selector(checkForUpdates)
+        menu.addItem(updateItem)
+        menu.addItem(updateSeparator)
         menu.addItem(menuItem(MenuBarStrings.openPicker, #selector(openPickerFromMenu)))
         pauseItem.target = self
         pauseItem.action = #selector(togglePause)

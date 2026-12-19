@@ -4,7 +4,7 @@
 //
 //  Created: 2026-11-26
 //  Owns the Sparkle updater: start, Check Now, the automatic-check toggle and the last check
-//  date, published for Settings.
+//  date, published for Settings, and the gentle reminder of an update found in the background.
 //  Ported from Octopus: octopus/Updates/SparkleConnector.swift
 //
 
@@ -27,11 +27,14 @@ final class UpdateController: ObservableObject {
     @Published private(set) var canCheckForUpdates = false
     @Published private(set) var automaticallyChecks: Bool
     @Published private(set) var lastCheckDate: Date?
+    /// The version of an update a scheduled check found and is waiting to show; `nil` when none.
+    @Published private(set) var waitingUpdate: String?
 
     init() {
         controller = SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: nil,
                                                   userDriverDelegate: driverDelegate)
         automaticallyChecks = controller.updater.automaticallyChecksForUpdates
+        driverDelegate.onWaitingUpdateChanged = { [weak self] in self?.waitingUpdate = $0 }
     }
 
     ////////////////////
@@ -73,12 +76,36 @@ final class UpdateController: ObservableObject {
 
 ////////////////////
 //// Background-app update alerts
-/// MacJi has no Dock icon. Sparkle asks such apps to opt in to "gentle reminders"; it then
-/// keeps showing its standard alert but, since Sparkle 2.2, without stealing focus from the
-// app the user is typing in (except right after launch).
+/// MacJi has no Dock icon. For such an app a scheduled check shows Sparkle's alert behind the
+/// app the user is in (only right after launch does it come to the front), so the update was
+/// never seen. Sparkle now shows it only when it would be in focus; otherwise MacJi reminds
+/// gently (a dot on the rocket and a menu row), and Check for Updates brings the alert forward.
+// The reminder clears once the user has seen the alert or the update session ends.
 
-private final class BackgroundAppUpdateDriver: NSObject, SPUStandardUserDriverDelegate {
+@MainActor
+private final class BackgroundAppUpdateDriver: NSObject, @preconcurrency SPUStandardUserDriverDelegate {
+    var onWaitingUpdateChanged: (String?) -> Void = { _ in }
+
     var supportsGentleScheduledUpdateReminders: Bool { true }
+
+    func standardUserDriverShouldHandleShowingScheduledUpdate(_ update: SUAppcastItem,
+                                                              andInImmediateFocus immediateFocus: Bool) -> Bool {
+        immediateFocus
+    }
+
+    func standardUserDriverWillHandleShowingUpdate(_ handleShowingUpdate: Bool, forUpdate update: SUAppcastItem,
+                                                   state: SPUUserUpdateState) {
+        guard !handleShowingUpdate, !state.userInitiated else { return }
+        onWaitingUpdateChanged(update.displayVersionString)
+    }
+
+    func standardUserDriverDidReceiveUserAttention(forUpdate update: SUAppcastItem) {
+        onWaitingUpdateChanged(nil)
+    }
+
+    func standardUserDriverWillFinishUpdateSession() {
+        onWaitingUpdateChanged(nil)
+    }
 }
 
 //////////////////

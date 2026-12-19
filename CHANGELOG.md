@@ -8,7 +8,8 @@ Write notes under **Unreleased**; `scripts/bump-version.sh` moves them under a d
 
 ### Added
 - ⏸️ Pause MacJi in the menu-bar menu: the inline panels, autocomplete and aliases stop until you
-  choose Resume MacJi or relaunch. The picker keeps working.
+  choose Resume MacJi or relaunch. The picker keeps working, and the rocket becomes a yellow
+  pause sign.
 
 ### Changed
 - 🚀 New app icon: a rocket on a blue tile. The menu-bar icon is a rocket too.
@@ -20,6 +21,9 @@ Write notes under **Unreleased**; `scripts/bump-version.sh` moves them under a d
   current mode.
 
 ### Fixed
+- 🔔 Updates found by the automatic check are no longer hidden. MacJi has no Dock icon, so the
+  update window opened behind the app you were using. Now a dot on the menu-bar rocket and an
+  "Update to MacJi …" row in its menu show the update and bring the window to the front.
 - 🔕 No more "MacJi is paused" notifications after you leave Terminal. MacJi now checks again a
   second after an app switch, and only an app in the background that still holds Secure Input
   counts. When one does, the menu-bar rocket turns into a red pause sign, and the menu and

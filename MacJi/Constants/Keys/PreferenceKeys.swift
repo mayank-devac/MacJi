@@ -42,9 +42,9 @@ enum PreferenceKeys {
     static let customTextAliases = "customTextAliases"
     /// Bool: your alias outputs appear first in panel and picker search, found by name or spelling.
     static let showAliasesInSearch = "showAliasesInSearch"
-    /// Bool: the picker shows a Symbols tab.
+    /// Bool: the picker shows a Symbols.
     static let pickerShowsSymbols = "pickerShowsSymbols"
-    /// Bool: the picker shows an Emoticons tab.
+    /// Bool: the picker shows an Emoticons.
     static let pickerShowsEmoticons = "pickerShowsEmoticons"
     /// String: the picker tab used last (`PickerTab` raw value), reopened next time.
     static let pickerLastTab = "pickerLastTab"

@@ -289,7 +289,8 @@ left out and why, and how to type each symbol on a Mac without MacJi.
 
 Right-click the menu-bar icon for Pause MacJi, Settings, Check for Updates and Quit. Pause turns
 off the inline panels, autocomplete and aliases until you choose Resume MacJi (or relaunch); the
-picker keeps working, and the rocket shows a pause sign meanwhile.
+picker keeps working, and the rocket shows a yellow pause sign meanwhile. When an automatic
+check finds an update, the rocket gets a dot and the menu an "Update to MacJi …" row.
 
 ## Settings
 

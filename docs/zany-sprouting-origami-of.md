@@ -92,7 +92,7 @@ footer: → Rightwards Arrow  U+2192 · Type ->     ↩ Copy  ⇥ Filter  esc
 
 ```
 Accessibility …
-Emoji Picker     Shortcut [⌃⌥⌘Space] · Symbols tab [on] · Emoticons tab [on]
+Emoji Picker     Shortcut [⌃⌥⌘Space] · Symbols [on] · Emoticons [on]
 Inline Panels    Emoji panel     [on]  Trigger [ :: ]   "Type ::rocket…"
                  Symbol panel    [on]  Trigger [ ## ]   "Type ##arrow…"
                  Rank frequently used first [on]

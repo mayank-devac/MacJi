@@ -12,7 +12,7 @@ enum SymbolNames {
     static let menuBarImage = "MenuBarRocket"
     /// Shown in red in place of the rocket while another app's Secure Input pauses MacJi.
     static let menuBarPaused = "pause.circle.fill"
-    /// A template pause sign in place of the rocket while the user has paused MacJi from its menu.
+    /// A yellow pause sign in place of the rocket while the user has paused MacJi from its menu.
     static let menuBarUserPaused = "pause.fill"
     static let search = "magnifyingglass"
     static let clear = "xmark.circle.fill"

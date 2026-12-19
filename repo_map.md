@@ -83,6 +83,7 @@ MacJi/ — the app target (synchronised folder: new files are picked up automati
     Layout/ — sizes and spacing
       EmojiUIMetrics.swift — shared emoji views: grid cell, footer keycaps, Copied badge
       GuideMetrics.swift — drag-to-allow Accessibility guide beside System Settings
+      MenuBarMetrics.swift — size of the update dot on the menu-bar rocket
       PanelMetrics.swift — inline panel card, grid, caret gap, shadow margin
       PickerMetrics.swift — picker popover size, grid, recents limit
       SettingsMetrics.swift — Settings window size and row spacing
@@ -168,7 +169,7 @@ MacJi/ — the app target (synchronised folder: new files are picked up automati
     Sections/ — one view per Settings section
       AboutSection.swift — version, Send Feedback…, links, Built on Octopus, Quit icon
       AliasesSection.swift — Aliases switch, Customize…, show-in-search switch, and a note when nothing watches the keyboard
-      EmojiPickerSection.swift — picker shortcut recorder, reset and conflict warning, Symbols and Emoticons tab switches
+      EmojiPickerSection.swift — picker shortcut recorder, reset and conflict warning, Symbols and Emoticons switches
       EmoticonsSection.swift — Emoticons switch, "Suggest as you type" − N + stepper (with Off), optional trigger
       InlinePanelsSection.swift — emoji and symbol panel switches and triggers, frequency ranking
       LoginItemSection.swift — Open at login switch, under Accessibility, with approval and error hints
@@ -312,10 +313,10 @@ assets/ — app images
     panel-emoticons-light.png — emoticon panel, light
     panel-symbols-dark.png — symbol panel, dark
     panel-symbols-light.png — symbol panel, light
-    picker-emoticons-dark.png — picker Emoticons tab, dark
-    picker-emoticons-light.png — picker Emoticons tab, light
-    picker-symbols-dark.png — picker Symbols tab, dark
-    picker-symbols-light.png — picker Symbols tab, light
+    picker-emoticons-dark.png — picker Emoticons, dark
+    picker-emoticons-light.png — picker Emoticons, light
+    picker-symbols-dark.png — picker Symbols, dark
+    picker-symbols-light.png — picker Symbols, light
   picker-buttons/ — picker images with the Settings button; not used by the README or website
     picker-dark.png — picker, dark
     picker-light.png — picker, light

@@ -18,5 +18,8 @@ enum MenuBarStrings {
     static let pausedHelp = String(localized: "MacJi is paused: right-click to resume")
     static let settings = String(localized: "Settings…")
     static let checkForUpdates = String(localized: "Check for Updates…")
+    static func updateAvailable(_ version: String) -> String {
+        String(localized: "Update to MacJi \(version)…")
+    }
     static let quit = String(localized: "Quit MacJi")
 }

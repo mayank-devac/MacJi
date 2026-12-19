@@ -148,6 +148,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 picker.configureTabs(tabs, selected: settings.pickerLastTab) { [weak self] in self?.settings.pickerLastTab = $0 }
             }
             .store(in: &subscriptions)
+        updates.$waitingUpdate.removeDuplicates()
+            .sink { [weak self] version in self?.statusItem.setWaitingUpdate(version) }
+            .store(in: &subscriptions)
         settings.$showMenuBarIcon.removeDuplicates()
             .sink { [weak self] shown in self?.statusItem.setVisible(shown) }
             .store(in: &subscriptions)
