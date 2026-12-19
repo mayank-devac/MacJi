@@ -3,8 +3,9 @@
 //  MacJi
 //
 //  Created: 2026-11-26
-//  State for the picker: the tab (emoji, symbols, emoticons), search text, the tab's category
-//  filter, keyboard selection, hover and copy feedback, and the groups the grid draws.
+//  State for the picker: the tab (emoji, symbols, emoticons), search text across every visible
+//  tab, the tab's category filter, keyboard selection, hover and copy feedback, and the groups
+//  the grid draws.
 //  Ported from Octopus: octopus/UI/EmojiPicker/EmojiPickerModel.swift
 //
 
@@ -17,6 +18,16 @@ struct PickerSlot: Hashable {
     let text: String
 }
 
+/// One titled block of the grid and the tab whose layout and footer it uses: a search lists the
+/// other tabs' matches below the current tab's.
+struct PickerGroup: Identifiable {
+    let tab: PickerTab
+    let title: String
+    let glyphs: [Glyph]
+
+    var id: String { title }
+}
+
 @MainActor
 final class EmojiPickerModel: ObservableObject {
     @Published var query = "" { didSet { refreshGroups(selectFirst: true) } }
@@ -27,11 +38,11 @@ final class EmojiPickerModel: ObservableObject {
     @Published var emoticonCategory: EmoticonCategory? { didSet { refreshGroups(selectFirst: true) } }
     @Published var hovered: Glyph?
     @Published var selection: PickerSlot?
-    @Published private(set) var groups: [GlyphSection] = []
+    @Published private(set) var groups: [PickerGroup] = []
     @Published private(set) var lastCopy: CopyReceipt?
     /// Bumped on each open so the view refocuses the search field.
     @Published private(set) var openCount = 0
-    /// Tabs turned on in Settings; the tab bar hides when only Emoji is left.
+    /// Tabs turned on in Settings; the mode button hides when only Emoji is left.
     @Published private(set) var visibleTabs: [PickerTab] = [.emoji]
 
     /// Reported so the composition root can remember the last tab.
@@ -65,6 +76,13 @@ final class EmojiPickerModel: ObservableObject {
     /// The pointer wins over the keyboard so the footer names what is under it.
     var focusedGlyph: Glyph? { hovered ?? selectedGlyph }
 
+    /// The tab the focused glyph came from, so the footer describes it in that tab's terms.
+    var focusedTab: PickerTab {
+        if let hovered { return groups.first { $0.glyphs.contains(hovered) }?.tab ?? tab }
+        guard let selection else { return tab }
+        return groups.first { $0.title == selection.group }?.tab ?? tab
+    }
+
     /// "Type [x]" when the focused glyph is one of your alias outputs.
     var focusedSpelling: String? {
         focusedGlyph.flatMap { AliasGlyphs.spelling(of: $0, in: aliases) }
@@ -74,8 +92,8 @@ final class EmojiPickerModel: ObservableObject {
     /// when its tab is turned on again.
     func setVisibleTabs(_ tabs: [PickerTab]) {
         visibleTabs = tabs
-        guard !tabs.contains(tab) else { return }
-        show(.emoji)
+        guard tabs.contains(tab) else { return show(.emoji) }
+        refreshGroups(selectFirst: false)
     }
 
     private func show(_ tab: PickerTab) {
@@ -101,7 +119,7 @@ final class EmojiPickerModel: ObservableObject {
     // tab and Return copies the selection, falling back to the first glyph shown.
 
     func moveSelection(_ key: MenuKey) {
-        selection = MenuGridNavigator.move(selection, key, in: Self.grid(for: groups, columns: tab.columnCount))
+        selection = MenuGridNavigator.move(selection, key, in: Self.grid(for: groups))
     }
 
     func cycleCategory(forward: Bool) {
@@ -142,27 +160,31 @@ final class EmojiPickerModel: ObservableObject {
         return true
     }
 
-    /// Splits each group into rows of `columns`; groups never share a row.
-    nonisolated static func grid(for groups: [GlyphSection], columns: Int = PickerMetrics.columnCount) -> [[PickerSlot]] {
+    /// Splits each group into rows of its tab's column count; groups never share a row.
+    nonisolated static func grid(for groups: [PickerGroup]) -> [[PickerSlot]] {
         groups.flatMap { group in
-            GlyphGrid.rows(of: group.glyphs.map { PickerSlot(group: group.title, text: $0.text) }, columns: columns)
+            GlyphGrid.rows(of: group.glyphs.map { PickerSlot(group: group.title, text: $0.text) },
+                           columns: group.tab.columnCount)
         }
     }
 
     ////////////////////
     //// Groups
     /// Browsing shows "Recently Used" (all categories only, like the system picker) and then the
-    /// tab's categories. Searching shows one ranked "Best Matches" group, shared with the inline
-    // panel's ranking, so the likeliest glyph is always first and selected; your matching alias
-    // outputs come before it in every tab. Recents are shared across tabs; each tab shows its own.
+    /// tab's categories. Searching shows one ranked "Best Matches" group for the current tab,
+    /// shared with the inline panel's ranking, so the likeliest glyph is always first and
+    /// selected; your matching alias outputs come before it. With all categories shown the search
+    /// is universal: each other visible tab's best matches follow under that tab's name, so the
+    // current tab stays on top. Recents are shared across tabs; each tab shows its own.
 
     private func refreshGroups(selectFirst: Bool) {
-        switch tab {
-        case .emoji: groups = groups(in: library.emoji, category: emojiCategory)
-        case .symbols: groups = groups(in: library.symbols, category: symbolCategory)
-        case .emoticons: groups = groups(in: library.emoticons, category: emoticonCategory)
+        let sections = switch tab {
+        case .emoji: sections(in: library.emoji, category: emojiCategory)
+        case .symbols: sections(in: library.symbols, category: symbolCategory)
+        case .emoticons: sections(in: library.emoticons, category: emoticonCategory)
         }
-        let slots = Self.grid(for: groups, columns: tab.columnCount).joined()
+        groups = sections.map { PickerGroup(tab: tab, title: $0.title, glyphs: $0.glyphs) } + otherTabMatches(excluding: Set(sections.flatMap(\.glyphs).map(\.text)))
+        let slots = Self.grid(for: groups).joined()
         if selectFirst {
             selection = isSearching ? slots.first : nil
         } else if let selection, !slots.contains(selection) {
@@ -170,7 +192,7 @@ final class EmojiPickerModel: ObservableObject {
         }
     }
 
-    private func groups<Category>(in catalog: GlyphCatalog<Category>, category: Category?) -> [GlyphSection] {
+    private func sections<Category>(in catalog: GlyphCatalog<Category>, category: Category?) -> [GlyphSection] {
         if isSearching {
             let mine = category == nil ? GlyphSearch.ranked(query, in: aliases, limit: Limits.aliasResults) : []
             let listed = Set(mine.map(\.text))
@@ -182,6 +204,30 @@ final class EmojiPickerModel: ObservableObject {
         let recentGlyphs = category == nil ? Array(catalog.glyphs(for: recents.characters).prefix(Limits.recentsShown)) : []
         let recentGroup = recentGlyphs.isEmpty ? [] : [GlyphSection(title: PickerStrings.recentlyUsed, glyphs: recentGlyphs)]
         return recentGroup + catalog.sections(in: category)
+    }
+
+    /// A chosen category narrows the search to the current tab, so other tabs add nothing then.
+    /// A glyph already listed above (one of your alias outputs) is not repeated.
+    private func otherTabMatches(excluding listed: Set<String>) -> [PickerGroup] {
+        guard isSearching, currentCategoryID == nil else { return [] }
+        return visibleTabs.filter { $0 != tab }.compactMap { other in
+            let matches = switch other {
+            case .emoji: GlyphSearch.ranked(query, in: library.emoji, category: nil, limit: Limits.pickerOtherTabResults)
+            case .symbols: GlyphSearch.ranked(query, in: library.symbols, category: nil, limit: Limits.pickerOtherTabResults)
+            case .emoticons: GlyphSearch.ranked(query, in: library.emoticons, category: nil, limit: Limits.pickerOtherTabResults)
+            }
+            let glyphs = matches.filter { !listed.contains($0.text) }
+            return glyphs.isEmpty ? nil : PickerGroup(tab: other, title: other.title, glyphs: glyphs)
+        }
+    }
+
+    /// The current tab's category filter as one value; `nil` while every category shows.
+    var currentCategoryID: String? {
+        switch tab {
+        case .emoji: emojiCategory?.rawValue
+        case .symbols: symbolCategory?.rawValue
+        case .emoticons: emoticonCategory?.rawValue
+        }
     }
 
     //// Browsing starts with nothing selected so the first arrow key picks the first row.

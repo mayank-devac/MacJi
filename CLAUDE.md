@@ -14,7 +14,8 @@ MacJi is an open-source macOS menu-bar app for emoji. Its features:
    categories, recents and keyboard navigation, in Emoji / Symbols / Emoticons modes switched by one
    button left of the search field (`PickerModeButton`: click next, Shift-click previous, hold or
    right-click for all) or ⌘1–⌘3 (`PickerTab`; `pickerShowsSymbols`, `pickerShowsEmoticons`, last
-   mode in `pickerLastTab`).
+   mode in `pickerLastTab`). Search is universal: the current mode's matches first, then each
+   other visible mode's under its name (`PickerGroup`), unless a category is chosen.
    Return copies, Option-Return copies and stays open. Its shortcut is recorded by
    `ShortcutRecorder`: an event tap takes every key while recording, so a shortcut another app
    owns is caught instead of triggered, and `ShortcutConflict` warns when MacJi's menu, macOS or

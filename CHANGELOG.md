@@ -11,6 +11,9 @@ Write notes under **Unreleased**; `scripts/bump-version.sh` moves them under a d
 - 🔁 One mode button left of the picker's search field replaces the Emoji / Symbols / Emoticons
   tab bar, so the picker is shorter. Click for the next mode, Shift-click for the previous one,
   hold or right-click to pick from all. ⌘1–⌘3 still work.
+- 🔎 The picker's search covers Emoji, Symbols and Emoticons at once. The current mode's matches
+  come first, then each other mode's under its own heading. Pick a category to search just the
+  current mode.
 
 ### Fixed
 - 🔕 No more "MacJi is paused" notifications after you leave Terminal. MacJi now checks again a

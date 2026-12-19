@@ -19,10 +19,12 @@ struct EmojiPickerTests {
         Glyph(text: "🐶", description: "dog face", category: "Animals & Nature", aliases: ["dog"], tags: ["pet"]),
     ])
 
-    @Test func gridRowsMatchColumnsAndNeverMixGroups() {
+    @Test func gridRowsFollowEachGroupsTabAndNeverMixGroups() {
         let groups = catalog.sections()
-        #expect(EmojiPickerModel.grid(for: groups, columns: 1).map { $0.map(\.text) } == [["😍"], ["❤️"], ["🐶"]])
-        #expect(EmojiPickerModel.grid(for: groups, columns: 9).map(\.count) == [2, 1])
+        let asEmoticons = groups.map { PickerGroup(tab: .emoticons, title: $0.title, glyphs: $0.glyphs) }
+        let asEmoji = groups.map { PickerGroup(tab: .emoji, title: $0.title, glyphs: $0.glyphs) }
+        #expect(EmojiPickerModel.grid(for: asEmoticons).map { $0.map(\.text) } == [["😍"], ["❤️"], ["🐶"]])
+        #expect(EmojiPickerModel.grid(for: asEmoji).map(\.count) == [2, 1])
     }
 
     @Test func focusIsHandedBackOnceAndAClosingIconClickDoesNotReopen() {
@@ -103,5 +105,29 @@ struct EmojiPickerTests {
         ])
         #expect(model.groups.map(\.title) == [PickerStrings.yourAliases, PickerStrings.searchResults])
         #expect(model.groups.map { $0.glyphs.map(\.text) } == [["💕", "❤️"], ["😍"]])
+    }
+
+    @MainActor
+    @Test func searchCoversEveryVisibleTabWithTheCurrentTabOnTop() throws {
+        let defaults = try #require(UserDefaults(suiteName: "macji.tests.picker.\(UUID().uuidString)"))
+        let symbols = SymbolCatalog(glyphs: [
+            Glyph(text: "♥", description: "black heart suit", category: SymbolCategory.arrows.rawValue, aliases: ["heart"], tags: []),
+        ])
+        let emoticons = EmoticonCatalog(glyphs: [
+            Glyph(text: "<3", description: "heart", category: EmoticonCategory.love.rawValue, aliases: ["heart"], tags: []),
+        ])
+        let model = EmojiPickerModel(recents: GlyphRecents(defaults: defaults))
+        model.library = GlyphLibrary(emoji: catalog, symbols: symbols, emoticons: emoticons)
+        model.setVisibleTabs([.emoji, .symbols, .emoticons])
+        model.selectTab(at: 1)
+        model.query = "heart"
+        #expect(model.groups.map(\.tab) == [.symbols, .emoji, .emoticons])
+        #expect(model.groups.map(\.title) == [PickerStrings.searchResults, PickerTab.emoji.title, PickerTab.emoticons.title])
+        #expect(model.selectedGlyph?.text == "♥")
+        model.symbolCategory = .arrows
+        #expect(model.groups.map(\.tab) == [.symbols])
+        model.symbolCategory = nil
+        model.setVisibleTabs([.emoji, .symbols])
+        #expect(model.groups.map(\.tab) == [.symbols, .emoji])
     }
 }

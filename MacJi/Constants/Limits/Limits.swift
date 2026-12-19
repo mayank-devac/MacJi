@@ -18,6 +18,8 @@ enum Limits {
     static let inlineResults = 64
     /// Picker search results (browsing shows every emoji).
     static let pickerResults = 180
+    /// Each other tab's matches listed below the current tab's in a picker search: two rows of emoji.
+    static let pickerOtherTabResults = 16
     /// Recently used glyphs kept, shared by emoji, symbols and emoticons.
     static let recents = 72
     /// Recently used glyphs one picker tab shows.

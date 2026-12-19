@@ -32,19 +32,30 @@ struct PickerModeButton: View {
 
     var body: some View {
         ZStack {
-            Text(tab.modeGlyph)
-                .font(.system(size: PickerMetrics.modeGlyphSize, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .id(tab)
-                .transition(glyphTransition)
+            Group {
+                if tab == .emoji {
+                    Image(SymbolNames.menuBarImage)
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: PickerMetrics.modeGlyphSize, height: PickerMetrics.modeGlyphSize)
+                } else {
+                    Text(tab.modeGlyph)
+                }
+            }
+            .font(.system(size: PickerMetrics.modeGlyphSize, weight: .semibold))
+            .foregroundStyle(.secondary)
+            .id(tab)
+            .transition(glyphTransition)
         }
         .animation(reduceMotion ? PanelMotion.modeFade : PanelMotion.modeRoll, value: tab)
         .frame(width: PickerMetrics.headerButtonWidth, height: PickerMetrics.searchHeight)
         .clipped()
         .background {
-            if hovered || pressed { shape.fill(Palette.hoverFill) }
+            shape.fill(hovered || pressed ? Palette.hoverFill : Palette.searchFill)
         }
         .overlay {
+            shape.stroke(Palette.searchStroke, lineWidth: 1)
             shape.trim(from: 0, to: ringProgress)
                 .stroke(Palette.categorySelected, lineWidth: PickerMetrics.modeRingWidth)
         }

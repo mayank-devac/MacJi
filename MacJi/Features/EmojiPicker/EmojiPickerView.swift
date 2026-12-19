@@ -16,8 +16,8 @@ struct EmojiPickerView: View {
     let onOpenSettings: () -> Void
     @FocusState private var searchFocused: Bool
 
-    private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: PickerMetrics.gridSpacing), count: model.tab.columnCount)
+    private func columns(for tab: PickerTab) -> [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: PickerMetrics.gridSpacing), count: tab.columnCount)
     }
 
     private var showsModeButton: Bool { model.visibleTabs.count > 1 }
@@ -103,13 +103,14 @@ struct EmojiPickerView: View {
 
     ////////////////////
     //// Grid
-    /// A new category starts at the top; arrow keys scroll the selection into view.
+    /// A new category starts at the top; arrow keys scroll the selection into view. Each group
+    /// has its own grid, because a search can list emoticon rows below emoji cells.
     // Indicators are hidden: a legacy (always-visible) scroller would cover the last column.
 
     private var grid: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVGrid(columns: columns, spacing: PickerMetrics.gridSpacing) {
+                LazyVStack(spacing: PickerMetrics.gridSpacing) {
                     ForEach(model.groups) { group in
                         section(group)
                     }
@@ -118,7 +119,7 @@ struct EmojiPickerView: View {
                 .padding(.bottom, PickerMetrics.gridBottomPadding)
             }
             .scrollIndicators(.never)
-            .id(PickerGridID(tab: model.tab, filter: filterID))
+            .id(PickerGridID(tab: model.tab, filter: model.currentCategoryID))
             .onChange(of: model.selection) { _, slot in
                 if let slot { proxy.scrollTo(slot) }
             }
@@ -131,15 +132,17 @@ struct EmojiPickerView: View {
 
     //////////////////
 
-    private func section(_ group: GlyphSection) -> some View {
+    private func section(_ group: PickerGroup) -> some View {
         Section {
-            ForEach(group.glyphs) { glyph in
-                let slot = PickerSlot(group: group.title, text: glyph.text)
-                cell(for: glyph, isSelected: model.selection == slot) {
-                    model.selection = slot
-                    model.pick(glyph)
+            LazyVGrid(columns: columns(for: group.tab), spacing: PickerMetrics.gridSpacing) {
+                ForEach(group.glyphs) { glyph in
+                    let slot = PickerSlot(group: group.title, text: glyph.text)
+                    cell(for: glyph, in: group.tab, isSelected: model.selection == slot) {
+                        model.selection = slot
+                        model.pick(glyph)
+                    }
+                    .id(slot)
                 }
-                .id(slot)
             }
         } header: {
             // Unpinned and transparent so it sits on the popover material, not a grey bar.
@@ -156,20 +159,11 @@ struct EmojiPickerView: View {
 
     /// Emoticons are wide, so they list one per row.
     @ViewBuilder
-    private func cell(for glyph: Glyph, isSelected: Bool, onPick: @escaping () -> Void) -> some View {
-        if model.tab == .emoticons {
+    private func cell(for glyph: Glyph, in tab: PickerTab, isSelected: Bool, onPick: @escaping () -> Void) -> some View {
+        if tab == .emoticons {
             GlyphRow(glyph: glyph, isSelected: isSelected, hovered: $model.hovered, onPick: onPick)
         } else {
             GlyphCell(glyph: glyph, isSelected: isSelected, hovered: $model.hovered, onPick: onPick)
-        }
-    }
-
-    /// A new tab or filter starts the grid at the top.
-    private var filterID: String? {
-        switch model.tab {
-        case .emoji: model.emojiCategory?.rawValue
-        case .symbols: model.symbolCategory?.rawValue
-        case .emoticons: model.emoticonCategory?.rawValue
         }
     }
 
@@ -190,7 +184,7 @@ struct EmojiPickerView: View {
     private var footer: some View {
         HStack(spacing: PickerMetrics.footerSpacing) {
             if let glyph = model.focusedGlyph {
-                if model.tab != .emoticons {
+                if model.focusedTab != .emoticons {
                     Text(glyph.text).font(.system(size: PickerMetrics.footerEmojiSize))
                 }
                 VStack(alignment: .leading, spacing: 1) {
@@ -222,7 +216,7 @@ struct EmojiPickerView: View {
 
     private func footerDetail(for glyph: Glyph) -> String? {
         if let spelling = model.focusedSpelling { return AliasStrings.typeHint(spelling) }
-        return switch model.tab {
+        return switch model.focusedTab {
         case .emoji: glyph.aliases.first.map(PickerStrings.alias)
         case .symbols: PanelStrings.codePoints(of: glyph.text)
         case .emoticons: glyph.text

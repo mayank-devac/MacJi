@@ -62,7 +62,8 @@ account and no analytics.
   in any panel or the picker (`::check`) shows them all.
 - **Emoji picker.** Click the menu-bar icon or press **⌃⌥⌘Space** from any app. Search, browse by
   category or pick from your recents with the keyboard alone. One button left of the search box
-  switches Emoji, Symbols and Emoticons. If the icon is hidden, the picker opens at your caret, or at the pointer when the app
+  switches Emoji, Symbols and Emoticons. Search covers every mode you turned on: the current
+  mode's matches come first, then the others under their own heading. If the icon is hidden, the picker opens at your caret, or at the pointer when the app
   doesn't report a caret.
 - **Every feature has a switch.** Each panel, emoticon suggestions, aliases, alias search and the
   picker's extra modes can be turned off on their own. With all typing features off, MacJi doesn't
@@ -277,7 +278,7 @@ left out and why, and how to type each symbol on a Mac without MacJi.
 | Key | Action |
 |---|---|
 | ⌃⌥⌘Space or the menu-bar icon | Open the picker |
-| Type | Search by name or keyword |
+| Type | Search by name or keyword, across every mode (the current one first) |
 | ← ↑ → ↓ | Move the selection |
 | Tab / Shift-Tab | Next / previous category |
 | ⌘1 ⌘2 ⌘3 | Emoji, Symbols or Emoticons mode |
