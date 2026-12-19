@@ -11,8 +11,10 @@ MacJi is an open-source macOS menu-bar app for emoji. Its features:
    panel opens under the caret. Return replaces `::roc` with the emoji, Shift-Return copies it,
    Esc closes, Space or punctuation closes it as you keep typing.
 2. **Emoji picker** – a menu-bar popover (also opened by a global shortcut) with search,
-   categories, recents and keyboard navigation, on Emoji / Symbols / Emoticons tabs (⌘1–⌘3,
-   `PickerTab`; `pickerShowsSymbols`, `pickerShowsEmoticons`, last tab in `pickerLastTab`).
+   categories, recents and keyboard navigation, in Emoji / Symbols / Emoticons modes switched by one
+   button left of the search field (`PickerModeButton`: click next, Shift-click previous, hold or
+   right-click for all) or ⌘1–⌘3 (`PickerTab`; `pickerShowsSymbols`, `pickerShowsEmoticons`, last
+   mode in `pickerLastTab`).
    Return copies, Option-Return copies and stays open. Its shortcut is recorded by
    `ShortcutRecorder`: an event tap takes every key while recording, so a shortcut another app
    owns is caught instead of triggered, and `ShortcutConflict` warns when MacJi's menu, macOS or
@@ -125,7 +127,6 @@ scripts/check.sh                    # repo hygiene (run before every commit; CI 
 | `scripts/make-icon.sh <1024.png>` | Every AppIcon size + `Contents.json` |
 | `scripts/make-screenshots.sh` | README images and typing GIFs from the real views, light + dark, into `assets/screenshots_by_agent/` (needs ffmpeg) |
 | `scripts/make-web-assets.sh` | Website copies in `WEB/assets/`: WebP screenshots and icon, emoji data (needs cwebp) |
-| `scripts/make-placeholder-icon.swift` | Draw the placeholder 1024 px icon (yellow face on blue tile) |
 | `scripts/update-emoji-data.py <gemoji.json>` | Strip a gemoji `emoji.json` to the fields MacJi reads |
 | `scripts/update-symbol-data.py` | Build `symbols.json` from Python's Unicode names (curated blocks, keywords such as `rarr`) |
 | `scripts/update-emoticon-data.py <index.js> <kaomoji.json>` | Build `emoticons.json` from wooorm/emoticon and netromdk/kaomojidict (parsed as data, never run) |
@@ -162,7 +163,7 @@ Features never import or reference each other.
 | `MacJiTests/` | Swift Testing suites, mirroring the source folders |
 | `Config/` | `Base.xcconfig` (version, build, bundle ID), signing example |
 | `scripts/` | Automation (see Scripts) |
-| `docs/` | `ARCHITECTURE.md`, `RELEASING.md`, `icon-prompt.md`, `convert-symbols.md` |
+| `docs/` | `ARCHITECTURE.md`, `RELEASING.md`, `convert-symbols.md` |
 | `dist/` | Sparkle feed `appcast.xml` (served from `main`) and the last release's signing identity |
 | `Upstream/octopus/` | Octopus submodule, reference only |
 
@@ -279,6 +280,9 @@ works in any UI and never reaches into a specific controller.
   trust is confirmed.
 - **Secure Input.** While any app holds Secure Event Input no tap sees keys. Detect it
   (`SecureInput`), tell the user which app holds it and how to release it; never fail silently.
+  Only a background holder counts, read 1 s after an app switch (`Timing.secureInputSettleDelay`):
+  the app just left still holds it for a moment. Show it quietly (red menu-bar pause sign,
+  "Paused by …", How to fix…), never as a system notification.
 - **AX calls fail often.** Short messaging timeouts (0.1 s), no force-unwrap or `as!` of AX/CF
   values (use `AXValueReader`), keep "missing" distinct from "failed".
 - **Caret fallback.** Many apps (Electron, web views, terminals) report no caret bounds; the panel

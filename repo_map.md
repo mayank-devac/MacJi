@@ -29,8 +29,10 @@ descriptions; `scripts/check.sh` fails when the tree and the disk disagree.
 | Version and build number | `Config/Base.xcconfig` (via `scripts/bump-version.sh`) |
 | Bundle ID (never after the first release) | `Config/Base.xcconfig` and `scripts/config.sh` |
 | GitHub / Octopus / licence links, feedback email | `MacJi/Constants/Links/AppLinks.swift` |
-| App icon | `scripts/make-icon.sh <1024.png>` → `MacJi/Resources/Assets.xcassets/AppIcon.appiconset` |
-| Menu-bar icon | `MacJi/Constants/Theme/SymbolNames.swift` (`menuBar`) |
+| App icon | `scripts/make-icon.sh <1024.png>` → `MacJi/Resources/Assets.xcassets/AppIcon.appiconset` (rocket artwork in `assets/icon/rocket-artwork.webp`) |
+| Menu-bar icon (rocket, red pause while paused) | `MacJi/Resources/Assets.xcassets/MenuBarRocket.imageset`, names in `MacJi/Constants/Theme/SymbolNames.swift` (`menuBarImage`, `menuBarPaused`), red in `Palette.paused` |
+| Picker mode button: glyphs, hold time, roll animation | `MacJi/Features/EmojiPicker/PickerTab.swift` (`modeGlyph`), `MacJi/Constants/Motion/PanelMotion.swift` (`mode…`) |
+| Wait after an app switch before reading Secure Input | `MacJi/Constants/Motion/Timing.swift` (`secureInputSettleDelay`) |
 | Text aliases (`->` → `→`, `:)` → 🙂) | `MacJi/Shared/TextAliases/TextAliasCatalog.swift`, documented in `docs/convert-symbols.md` |
 | Emoji data | `scripts/update-emoji-data.py` → `MacJi/Shared/Glyphs/Resources/emoji.json` |
 | Symbol data (names, keywords like `rarr`) | `scripts/update-symbol-data.py` → `MacJi/Shared/Glyphs/Resources/symbols.json` |
@@ -101,7 +103,7 @@ MacJi/ — the app target (synchronised folder: new files are picked up automati
       SettingsStrings.swift — Settings window
     Theme/ — colours and symbols
       Palette.swift — colours and SF Symbol names
-      SymbolNames.swift — SF Symbol names, including the menu-bar icon
+      SymbolNames.swift — SF Symbol names and the menu-bar image names (rocket, paused)
   Features/ — the two user features; they never import each other
     EmojiPicker/ — menu-bar picker popover
       EmojiPickerController.swift — popover lifecycle, keyboard actions, focus hand-back
@@ -109,8 +111,9 @@ MacJi/ — the app target (synchronised folder: new files are picked up automati
       EmojiPickerKeys.swift — key presses → picker actions, ⌘1–⌘3 for tabs
       EmojiPickerModel.swift — tab, search text, per-tab category, selection, recents grouping
       EmojiPickerView.swift — search field, tabs, category bar, grid and footer
+      PickerModeButton.swift — mode button left of the search field: click next, Shift-click previous, hold or right-click for all
       PickerSession.swift — state machine: the app to hand focus back to, and the reopen guard after a close
-      PickerTab.swift — the picker tabs (Emoji, Symbols, Emoticons): title, placeholder, columns
+      PickerTab.swift — the picker modes (Emoji, Symbols, Emoticons): title, placeholder, columns, mode glyph and cycle order
       PopoverAnchorWindow.swift — invisible anchor so the popover opens without the menu-bar icon
     InlinePanel/ — the `::term` panel
       EmoticonAutocomplete.swift — the typed run that starts an emoticon (“^_”), its rules and Esc dismissal
@@ -125,7 +128,6 @@ MacJi/ — the app target (synchronised folder: new files are picked up automati
       InlinePanelView.swift — header, filters, grid or emoticon rows, and footer of the panel
       InlinePanelWindow.swift — non-activating floating panel that never takes focus
       InlineTrigger.swift — trigger validation (incl. no trigger containing another) and its reasons
-      SecureInputNotifier.swift — notification when a background app blocks MacJi
       TextAliasConverter.swift — the key just typed → what to delete and insert, chained aliases included
       TextAliasUndo.swift — state machine: Delete right after a conversion restores what you typed, once
       TextInserter.swift — replaces the typed `::term` with the glyph via synthetic keys, chunked for long text
@@ -136,6 +138,10 @@ MacJi/ — the app target (synchronised folder: new files are picked up automati
         Contents.json — accent colour definition
       AppIcon.appiconset/ — app icon (written by scripts/make-icon.sh)
       Contents.json — asset catalog metadata
+      MenuBarRocket.imageset/ — menu-bar rocket (template image)
+        Contents.json — marks the rocket as a template so it follows the menu bar's light or dark look
+        menubar-rocket@1x.png — 18 px rocket
+        menubar-rocket@2x.png — 36 px rocket
     Info.plist — Sparkle feed URL and public EdDSA key (merged with generated keys)
     MacJi.entitlements — hardened-runtime entitlements (none; no sandbox)
   Settings/ — Settings window and stored settings
@@ -199,6 +205,7 @@ MacJi/ — the app target (synchronised folder: new files are picked up automati
     Logging/ — diagnostics
       Log.swift — os.Logger categories (never print)
     MenuKit/ — panel chrome and keyboard helpers
+      ActionMenu.swift — native pop-up menu from titles and closures, opened at the pointer
       CategoryBar.swift — category filter buttons for any glyph catalog, and Tab cycling
       MenuAppearModifier.swift — fade/scale-in on each presentation
       MenuCardBackground.swift — frosted card with hairline and soft shadow
@@ -218,6 +225,7 @@ MacJi/ — the app target (synchronised folder: new files are picked up automati
       EventTapTrust.swift — throwaway-tap check of real trust
       PermissionStatus.swift — observable Accessibility and Secure Input state, updated by notifications
       SecureInput.swift — who holds Secure Event Input and how to release it
+      SecureInputHelp.swift — How to fix… alert for the app whose Secure Input pauses MacJi
     TextAliases/ — text aliases shared by the panel (conversion) and the picker (search)
       ActiveTextAliases.swift — the aliases that convert: built-in + yours − turned off; yours win a spelling
       AliasGlyphs.swift — your aliases as a searchable catalog, merged first into panel and picker results
@@ -296,7 +304,7 @@ WEB/ — product website, served by GitHub Pages (static, no build step)
     theme.js — light/dark theme, scrolled nav and current section
   thank-you.html — after Download: starts the .dmg, confetti, first-launch steps
 assets/ — app images
-  icon/ — app icon PNGs for the README header
+  icon/ — app icon PNGs for the README header, and the rocket artwork they were cropped from
   new_screenshots/ — earlier offscreen renders of the 0.3.0 features, superseded by screenshots_by_agent/
     editor-dark.png — alias editor, dark
     editor-light.png — alias editor, light
@@ -324,7 +332,6 @@ docs/ — long-form documentation
   ARCHITECTURE.md — layers, data flow, MacJi file → Octopus file table
   RELEASING.md — one-time certificate/key setup and the release steps
   convert-symbols.md — every text → symbol conversion: built in, left out and why, macOS ways
-  icon-prompt.md — image prompt for the 1024 px app icon
   zany-sprouting-origami-of.md — the 0.3.0 implementation plan (symbols, emoticons, custom aliases)
 repo_map.md — this file
 scripts/ — automation (see CLAUDE.md → Scripts)
@@ -334,7 +341,6 @@ scripts/ — automation (see CLAUDE.md → Scripts)
   config.py — shared values for Python scripts (mirrors config.sh)
   config.sh — shared values: bundle ID, scheme, paths, certificate, repos
   make-icon.sh — every AppIcon size and Contents.json from one 1024 px PNG
-  make-placeholder-icon.swift — draws the placeholder icon
   make-screenshots.sh — regenerate README images and GIFs from the real views (needs ffmpeg)
   make-web-assets.sh — refresh WEB/assets: WebP screenshots and icon, emoji data (needs cwebp)
   new-file.sh — new Swift file with the standard header

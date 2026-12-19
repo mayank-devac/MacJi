@@ -112,6 +112,11 @@ final class EmojiPickerModel: ObservableObject {
         }
     }
 
+    /// The mode button: a click moves to the next visible tab, Shift-click to the previous one.
+    func cycleTab(forward: Bool) {
+        tab = tab.step(in: visibleTabs, forward: forward)
+    }
+
     /// The nth visible tab (0-based); out of range is ignored.
     func selectTab(at index: Int) {
         guard visibleTabs.indices.contains(index) else { return }

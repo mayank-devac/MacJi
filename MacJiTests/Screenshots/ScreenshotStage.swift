@@ -119,8 +119,8 @@ struct MockMenuBar: View {
     var body: some View {
         HStack(spacing: Self.spacing) {
             Spacer()
-            Image(systemName: SymbolNames.menuBar)
-                .font(.system(size: 14, weight: .medium))
+            Image(SymbolNames.menuBarImage)
+                .renderingMode(.template)
                 .frame(width: Self.iconWidth, height: 20)
                 .background(Color.primary.opacity(0.14), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
             Text("Thu 26 Nov  9:41")

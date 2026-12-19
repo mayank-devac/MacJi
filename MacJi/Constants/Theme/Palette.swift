@@ -43,6 +43,8 @@ enum Palette {
     static let granted = Color.green
     static let attention = Color.orange
     static let error = Color.red
+    /// "Paused by …" in the menu and Settings, and the menu-bar pause icon.
+    static let paused = Color.red
 }
 
 //// Status colours always come with an icon and text, never colour alone.

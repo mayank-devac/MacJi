@@ -19,4 +19,13 @@ struct SecureInputTests {
         #expect(SecureInput.holderPID(inConsoleUsers: [[SecureInput.onConsoleKey: true, SecureInput.pidKey: NSNumber(value: 0)]]) == nil)
         #expect(SecureInput.holderPID(inConsoleUsers: [other]) == nil)
     }
+
+    /// Past bug: Terminal was reported as blocking MacJi while the user was typing in it.
+    @Test func onlyABackgroundHolderPausesMacJi() {
+        let terminal = SecureInputHolder(pid: 501, name: "Terminal")
+        #expect(SecureInput.blocker(terminal, frontmostPID: 501) == nil)
+        #expect(SecureInput.blocker(terminal, frontmostPID: 777) == terminal)
+        #expect(SecureInput.blocker(terminal, frontmostPID: nil) == terminal)
+        #expect(SecureInput.blocker(nil, frontmostPID: 777) == nil)
+    }
 }

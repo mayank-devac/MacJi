@@ -108,7 +108,7 @@ the permission guide's reset row.
 `StatusItemController` (click) and the KeyboardShortcuts hot key both call into
 `EmojiPickerController`. With the icon visible the popover hangs under it; with the icon hidden it
 points at the caret (or the pointer) through `PopoverAnchorWindow`. Emoji, Symbols and Emoticons
-tabs (⌘1–⌘3) each search their own catalog with your alias outputs first. Return copies, closes
+modes (`PickerModeButton` or ⌘1–⌘3) each search their own catalog with your alias outputs first. Return copies, closes
 the popover and hands focus back to the previous app so ⌘V pastes at once. Option-Return copies and
 stays open. The hot key uses Carbon's hot-key API and needs no permission.
 
@@ -125,7 +125,9 @@ These rules come from bugs Octopus shipped and fixed:
 - **Tap re-enable.** `tapDisabledByTimeout` / `ByUserInput` re-enable the tap only after trust is
   confirmed.
 - **Secure Input.** While any app holds Secure Event Input, no tap sees keys. `SecureInput` finds
-  the app holding it; Settings and a notification say which app it is and how to release it.
+  the app holding it. `PermissionStatus` publishes only a background holder, read again
+  `Timing.secureInputSettleDelay` after an app switch; the menu-bar icon turns into a red pause
+  sign, and the menu and Settings show "Paused by …" with How to fix… (`SecureInputHelp`).
 - **AX calls fail often.** `CaretLocator` sets a 0.1 s messaging timeout, and `AXValueReader` does
   checked reads (no force casts) that keep "missing" distinct from "failed".
 - **Status without polling.** `PermissionStatus` updates from system notifications and app
@@ -194,7 +196,7 @@ commit; `scripts/sync-from-octopus.sh --table` regenerates the table below.
 | `MacJi/Constants/Motion/PanelMotion.swift` | [octopus/Constants/Motion/MenuMotion.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/Constants/Motion/MenuMotion.swift)<br>[octopus/UI/MacJi/MacJiController.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/MacJi/MacJiController.swift) |
 | `MacJi/Constants/Motion/Timing.swift` | [octopus/UI/Permissions/EventTapRevocationProbe.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/Permissions/EventTapRevocationProbe.swift)<br>[octopus/UI/Permissions/AccessibilityPermissionGuide.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/Permissions/AccessibilityPermissionGuide.swift)<br>[octopus/UI/Permissions/AccessibilityRevocationRecovery.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/Permissions/AccessibilityRevocationRecovery.swift) |
 | `MacJi/Constants/Strings/PanelStrings.swift` | [octopus/UI/MacJi/MacJiView.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/MacJi/MacJiView.swift) |
-| `MacJi/Constants/Strings/PermissionStrings.swift` | [octopus/UI/Permissions/AccessibilityPermissionGuideView.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/Permissions/AccessibilityPermissionGuideView.swift)<br>[octopus/UI/MacJi/MacJiSecureInput.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/MacJi/MacJiSecureInput.swift)<br>[octopus/UI/MacJi/MacJiSecureInputNotifier.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/MacJi/MacJiSecureInputNotifier.swift) |
+| `MacJi/Constants/Strings/PermissionStrings.swift` | [octopus/UI/Permissions/AccessibilityPermissionGuideView.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/Permissions/AccessibilityPermissionGuideView.swift)<br>[octopus/UI/MacJi/MacJiSecureInput.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/MacJi/MacJiSecureInput.swift) |
 | `MacJi/Constants/Strings/PickerStrings.swift` | [octopus/UI/EmojiPicker/EmojiPickerView.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/EmojiPicker/EmojiPickerView.swift)<br>[octopus/UI/EmojiPicker/EmojiPickerModel.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/EmojiPicker/EmojiPickerModel.swift) |
 | `MacJi/Constants/Theme/Palette.swift` | [octopus/Constants/Theme/MenuPalette.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/Constants/Theme/MenuPalette.swift) |
 | `MacJi/Features/EmojiPicker/EmojiPickerController.swift` | [octopus/UI/EmojiPicker/EmojiPickerController.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/EmojiPicker/EmojiPickerController.swift) |
@@ -211,7 +213,6 @@ commit; `scripts/sync-from-octopus.sh --table` regenerates the table below.
 | `MacJi/Features/InlinePanel/InlinePanelView.swift` | [octopus/UI/MacJi/MacJiView.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/MacJi/MacJiView.swift) |
 | `MacJi/Features/InlinePanel/InlinePanelWindow.swift` | [octopus/UI/MacJi/MacJiPanel.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/MacJi/MacJiPanel.swift) |
 | `MacJi/Features/InlinePanel/InlineTrigger.swift` | [octopus/UI/MacJi/MacJiSettings.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/MacJi/MacJiSettings.swift) |
-| `MacJi/Features/InlinePanel/SecureInputNotifier.swift` | [octopus/UI/MacJi/MacJiSecureInputNotifier.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/MacJi/MacJiSecureInputNotifier.swift) |
 | `MacJi/Features/InlinePanel/TextInserter.swift` | [octopus/UI/MacJi/MacJiTextInserter.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/MacJi/MacJiTextInserter.swift) |
 | `MacJi/Features/InlinePanel/TriggerTracker.swift` | [octopus/UI/MacJi/MacJiTriggerTracker.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/MacJi/MacJiTriggerTracker.swift) |
 | `MacJi/Settings/Components/ShortcutCapture.swift` | [octopus/UI/KeyboardShortcuts/KeyboardShortcutRecorder.swift](https://github.com/mayank-devac/octopus-mac/blob/e0d657082288ff25c63494401f3597fbe35aeb5e/octopus/UI/KeyboardShortcuts/KeyboardShortcutRecorder.swift) |

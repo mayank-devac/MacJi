@@ -51,4 +51,11 @@ enum SecureInput {
 
     //// A missing key or PID 0 means Secure Input is off.
     //////////////////
+
+    /// Only a holder in the background pauses MacJi: the frontmost app holding Secure Input is
+    /// normal (a password field in use) and releases it when the user leaves it.
+    static func blocker(_ holder: SecureInputHolder?, frontmostPID: pid_t?) -> SecureInputHolder? {
+        guard let holder, holder.pid != frontmostPID else { return nil }
+        return holder
+    }
 }

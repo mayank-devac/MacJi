@@ -25,6 +25,10 @@ enum Timing {
     /// macOS updates `AXIsProcessTrusted()` a moment after it posts the change notification.
     static let permissionRecheckDelay: TimeInterval = 0.5
 
+    /// An app that holds Secure Input while it is frontmost (Terminal with Secure Keyboard Entry)
+    /// still holds it for a moment after the user switches away; read it again after this delay.
+    static let secureInputSettleDelay: TimeInterval = 1
+
     /// A click on the menu-bar icon closes the transient popover on mouse-down; a toggle arriving
     /// this soon after is that same click and must not reopen it.
     static let popoverReopenGuard: TimeInterval = 0.3

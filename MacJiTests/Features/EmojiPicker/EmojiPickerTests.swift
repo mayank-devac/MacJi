@@ -56,6 +56,16 @@ struct EmojiPickerTests {
         #expect(EmojiPickerKeyAction(keyCode: 19, modifiers: []) == nil)
     }
 
+    @Test func modeButtonCyclesVisibleModesBothWaysAndWraps() {
+        let all: [PickerTab] = [.emoji, .symbols, .emoticons]
+        #expect(PickerTab.emoji.step(in: all, forward: true) == .symbols)
+        #expect(PickerTab.emoticons.step(in: all, forward: true) == .emoji)
+        #expect(PickerTab.emoji.step(in: all, forward: false) == .emoticons)
+        #expect(PickerTab.emoji.step(in: [.emoji, .emoticons], forward: true) == .emoticons)
+        #expect(PickerTab.symbols.step(in: [.emoji, .emoticons], forward: true) == .emoji)
+        #expect(PickerTab.emoji.step(in: [.emoji], forward: true) == .emoji)
+    }
+
     @MainActor
     @Test func eachTabShowsOnlyItsOwnRecentsAndHiddenTabsFallBack() throws {
         let defaults = try #require(UserDefaults(suiteName: "macji.tests.picker.\(UUID().uuidString)"))

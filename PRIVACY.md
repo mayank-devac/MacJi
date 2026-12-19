@@ -17,8 +17,8 @@ network requests other than checking for updates.
   anywhere. Turning all of those features off removes the keyboard listener completely.
 - **The caret position** of the text field you're typing in, through macOS Accessibility, so the
   panel can open next to it. MacJi doesn't read the text in the field.
-- **Which app holds Secure Input**, when one does, so MacJi can tell you why the panel isn't
-  opening.
+- **Which background app holds Secure Input**, when one does, so MacJi can show "Paused by …"
+  and how to fix it. It is only shown, never stored.
 
 ## What MacJi stores
 

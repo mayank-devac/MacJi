@@ -4,7 +4,7 @@
 //
 //  Created: 2026-11-26
 //  User-visible text about Accessibility access and Secure Input.
-//  Ported from Octopus: octopus/UI/Permissions/AccessibilityPermissionGuideView.swift, octopus/UI/MacJi/MacJiSecureInput.swift, octopus/UI/MacJi/MacJiSecureInputNotifier.swift
+//  Ported from Octopus: octopus/UI/Permissions/AccessibilityPermissionGuideView.swift, octopus/UI/MacJi/MacJiSecureInput.swift
 //
 
 import Foundation
@@ -34,8 +34,12 @@ enum PermissionStrings {
     //// Secure Input
     /// Worded for the app that holds it, because only that app can release it.
 
-    static let pausedTitle = String(localized: "MacJi is paused")
+    static let howToFix = String(localized: "How to fix…")
     static let anotherApp = String(localized: "Another app")
+
+    static func pausedBy(_ holder: String) -> String {
+        String(localized: "Paused by \(holder)")
+    }
 
     static func blocking(_ holder: String) -> String {
         String(localized: "\(holder) is blocking keyboard access.")

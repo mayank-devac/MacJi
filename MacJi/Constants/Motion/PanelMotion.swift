@@ -26,6 +26,15 @@ enum PanelMotion {
     static let hoverGrow = Animation.easeOut(duration: 0.12)
     static let categorySlide = Animation.spring(response: 0.28, dampingFraction: 0.82)
 
+    // Picker mode button
+    /// The glyph rolls up and the next one slides in; a plain fade with Reduce Motion.
+    static let modeRoll = Animation.spring(response: 0.3, dampingFraction: 0.78)
+    static let modeFade = Animation.easeOut(duration: 0.15)
+    /// How long a press must last to open the menu of every mode.
+    static let modeHoldDuration: TimeInterval = 0.35
+    /// The hold ring starts filling only after this, so a normal click shows no ring.
+    static let modeHoldRingDelay: TimeInterval = 0.12
+
     // Dismiss
     static let fadeOutDuration: TimeInterval = 0.12
     /// How long the "Copied" badge shows before the inline panel closes itself.

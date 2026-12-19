@@ -16,7 +16,6 @@ final class InlinePanelController {
     private let monitor = InlineInputMonitor()
     private let model = InlinePanelModel()
     private let recents: GlyphRecents
-    private let secureInputNotifier = SecureInputNotifier()
     private let fader = MenuPanelFader()
     private lazy var panel = InlinePanelWindow(rootView: InlinePanelView(model: model) { [weak self] in self?.send(.picked($0)) })
     private var configuration = InlinePanelConfiguration()
@@ -41,13 +40,11 @@ final class InlinePanelController {
         monitor.onKeyDown = { [weak self] in self?.handleKeyDown($0, $1, $2, route: $3) ?? false }
         monitor.onInterrupted = { [weak self] in self?.send(.interrupted) }
         // Switching apps moves the caret; it is also a cheap moment to retry the tap after
-        // Accessibility was granted, and to report a background app whose Secure Input hides
-        // every key from the tap.
+        // Accessibility was granted.
         workspaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
-        ) { [weak self] note in
-            let pid = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.processIdentifier
-            MainActor.assumeIsolated { self?.applicationDidActivate(pid: pid) }
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.applicationDidActivate() }
         }
     }
 
@@ -100,10 +97,9 @@ final class InlinePanelController {
                                             triggers: Array(configuration.triggers.values))
     }
 
-    private func applicationDidActivate(pid: pid_t?) {
+    private func applicationDidActivate() {
         send(.interrupted)
         retryListening()
-        if watchesKeyboard { secureInputNotifier.check(frontmostPID: pid) }
     }
 
     private func stopListening() {

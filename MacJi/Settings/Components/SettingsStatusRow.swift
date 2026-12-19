@@ -13,6 +13,7 @@ struct SettingsStatusRow: View {
     let symbol: String
     let tint: Color
     let title: String
+    var titleTint: Color = .primary
     let detail: String
     var actionTitle: String?
     var action: () -> Void = {}
@@ -25,6 +26,7 @@ struct SettingsStatusRow: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: SettingsMetrics.rowSpacing) {
                 Text(title)
+                    .foregroundStyle(titleTint)
                 Text(detail)
                     .font(.caption)
                     .foregroundStyle(.secondary)

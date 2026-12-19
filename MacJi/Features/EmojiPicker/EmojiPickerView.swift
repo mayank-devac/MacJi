@@ -3,7 +3,7 @@
 //  MacJi
 //
 //  Created: 2026-11-26
-//  The picker popover: search field with a Settings button, category filters, a sectioned
+//  The picker popover: mode button, search field and Settings button, category filters, a sectioned
 //  emoji grid and a footer naming the selected or hovered emoji. Keyboard handling lives in
 //  the controller; this view only reflects `model.selection`.
 //  Ported from Octopus: octopus/UI/EmojiPicker/EmojiPickerView.swift
@@ -20,13 +20,12 @@ struct EmojiPickerView: View {
         Array(repeating: GridItem(.flexible(), spacing: PickerMetrics.gridSpacing), count: model.tab.columnCount)
     }
 
-    private var showsTabs: Bool { model.visibleTabs.count > 1 }
+    private var showsModeButton: Bool { model.visibleTabs.count > 1 }
 
     var body: some View {
         VStack(spacing: 0) {
             header
                 .padding(PickerMetrics.outerPadding)
-            if showsTabs { tabBar }
             categoryBar
                 .padding(.horizontal, PickerMetrics.categoryBarHorizontalPadding)
                 .padding(.bottom, PickerMetrics.categoryBarBottomPadding)
@@ -35,14 +34,18 @@ struct EmojiPickerView: View {
             Divider()
             footer
         }
-        .frame(width: PickerMetrics.size.width,
-               height: PickerMetrics.size.height + (showsTabs ? PickerMetrics.tabBarHeight : 0))
+        .frame(width: PickerMetrics.size.width, height: PickerMetrics.size.height)
         .onAppear { searchFocused = true }
         .onChange(of: model.openCount) { searchFocused = true }
     }
 
     private var header: some View {
         HStack(spacing: PickerMetrics.headerSpacing) {
+            if showsModeButton {
+                PickerModeButton(tab: model.tab, tabs: model.visibleTabs,
+                                 onCycle: { model.cycleTab(forward: $0) },
+                                 onSelect: { model.tab = $0 })
+            }
             searchField
             EmojiPickerHeaderButton(symbol: SymbolNames.settings, title: MenuBarStrings.settings,
                                     action: onOpenSettings)
@@ -50,20 +53,9 @@ struct EmojiPickerView: View {
     }
 
     ////////////////////
-    //// Tabs and filters
-    /// The segmented tabs appear only when Symbols or Emoticons is on; ⌘1–3 pick them too.
-    // Each tab has its own category bar and keeps its own filter.
-
-    private var tabBar: some View {
-        Picker(PickerStrings.tabsLabel, selection: $model.tab) {
-            ForEach(model.visibleTabs) { Text($0.title).tag($0) }
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .help(PickerStrings.tabsHelp)
-        .padding(.horizontal, PickerMetrics.outerPadding)
-        .padding(.bottom, PickerMetrics.tabBarBottomPadding)
-    }
+    //// Filters
+    /// The mode button appears only when Symbols or Emoticons is on; ⌘1–3 pick a mode too.
+    // Each mode has its own category bar and keeps its own filter.
 
     @ViewBuilder
     private var categoryBar: some View {

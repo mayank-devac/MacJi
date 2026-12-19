@@ -10,9 +10,8 @@
 #### Usage
 ### scripts/make-icon.sh <path-to-1024.png>
 ###   Replaces the images in MacJi/Resources/Assets.xcassets/AppIcon.appiconset.
-### scripts/make-icon.sh --placeholder
-###   Draws the placeholder icon first (scripts/make-placeholder-icon.swift), then writes the sizes.
 # Example: scripts/make-icon.sh ~/Downloads/macji-icon-1024.png
+# The rocket artwork the current icon was cropped from is kept in assets/icon/rocket-artwork.webp.
 # The PNG should follow Apple's macOS grid: an ~824 px tile centred in 1024 with room for its shadow.
 ##################
 
@@ -23,12 +22,6 @@ source "$(dirname "${BASH_SOURCE[0]}")/config.sh"
 [[ "$1" == "-h" || "$1" == "--help" ]] && { print_usage "$0"; exit 0; }
 
 source_png="$1"
-if [[ "$1" == "--placeholder" ]]; then
-    mkdir -p "$MACJI_ROOT/.build"
-    source_png="$MACJI_ROOT/.build/placeholder-icon-1024.png"
-    step "Drawing placeholder icon"
-    swift "$MACJI_ROOT/scripts/make-placeholder-icon.swift" "$source_png" >/dev/null
-fi
 
 [[ -f "$source_png" ]] || fail "No such file: $source_png" "Pass the path to a 1024 × 1024 PNG."
 width=$(sips -g pixelWidth "$source_png" | awk '/pixelWidth/ {print $2}')

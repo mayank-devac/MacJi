@@ -6,6 +6,18 @@ Write notes under **Unreleased**; `scripts/bump-version.sh` moves them under a d
 
 ## [Unreleased]
 
+### Changed
+- 🚀 New app icon: a rocket on a blue tile. The menu-bar icon is a rocket too.
+- 🔁 One mode button left of the picker's search field replaces the Emoji / Symbols / Emoticons
+  tab bar, so the picker is shorter. Click for the next mode, Shift-click for the previous one,
+  hold or right-click to pick from all. ⌘1–⌘3 still work.
+
+### Fixed
+- 🔕 No more "MacJi is paused" notifications after you leave Terminal. MacJi now checks again a
+  second after an app switch, and only an app in the background that still holds Secure Input
+  counts. When one does, the menu-bar rocket turns into a red pause sign, and the menu and
+  Settings show "Paused by …" with a How to fix… button.
+
 ## [0.4.3] - 2026-12-07
 
 ### Fixed

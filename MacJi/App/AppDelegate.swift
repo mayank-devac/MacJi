@@ -87,6 +87,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem.onOpenSettings = { [weak self] in self?.showSettings() }
         statusItem.onCheckForUpdates = { [weak self] in self?.updates.checkForUpdates() }
         statusItem.onVisibilityChanged = { [weak self] visible in self?.settings.showMenuBarIcon = visible }
+        statusItem.onShowSecureInputHelp = { SecureInputHelp.show(for: $0) }
         statusItem.start(visible: settings.showMenuBarIcon)
         KeyboardShortcuts.onKeyDown(for: .showEmojiPicker) { [weak self] in self?.togglePickerFromShortcut() }
         permissions.start()
@@ -133,6 +134,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .store(in: &subscriptions)
         permissions.$accessibilityGranted.removeDuplicates().dropFirst()
             .sink { [weak self] _ in self?.inlinePanel.retryListening() }
+            .store(in: &subscriptions)
+        // Nothing is paused while every typing feature is off: MacJi isn't reading keys then.
+        permissions.$secureInputHolder.removeDuplicates()
+            .sink { [weak self] holder in
+                guard let self else { return }
+                statusItem.setPaused(by: settings.watchesNoTyping ? nil : holder)
+            }
             .store(in: &subscriptions)
     }
 

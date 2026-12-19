@@ -21,9 +21,16 @@ enum PickerStrings {
     static let noResultsHint = String(localized: "Try another word, or press esc to clear")
     static let copy = String(localized: "Copy")
     static let filter = String(localized: "Filter")
-    static let keyHelp = String(localized: "Return copies and closes · Option-Return copies and stays open · Tab / Shift-Tab change category · ⌘1–⌘3 change tab · Esc clears the search, then closes")
-    static let tabsLabel = String(localized: "Show")
-    static let tabsHelp = String(localized: "Emoji, symbols or emoticons (⌘1, ⌘2, ⌘3)")
+    static let keyHelp = String(localized: "Return copies and closes · Option-Return copies and stays open · Tab / Shift-Tab change category · ⌘1–⌘3 change mode · Esc clears the search, then closes")
+    static let modeLabel = String(localized: "Mode")
+
+    static func modeHelp(current: String, next: String) -> String {
+        String(localized: "\(current) · click for \(next), hold or right-click for all (⌘1–⌘3)")
+    }
+
+    static func modeHint(next: String) -> String {
+        String(localized: "Switches to \(next)")
+    }
 
     static func alias(_ alias: String) -> String {
         ":\(alias):"

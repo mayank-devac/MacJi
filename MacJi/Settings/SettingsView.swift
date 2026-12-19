@@ -50,7 +50,8 @@ struct SettingsView: View {
         Form {
             PermissionSection(accessibilityGranted: permissions.accessibilityGranted,
                               secureInputHolder: permissions.secureInputHolder,
-                              onGrantAccess: onGrantAccess)
+                              onGrantAccess: onGrantAccess,
+                              onHowToFix: { SecureInputHelp.show(for: $0) })
             LoginItemSection(loginItem: loginItem)
             EmojiPickerSection(showsSymbols: $settings.pickerShowsSymbols, showsEmoticons: $settings.pickerShowsEmoticons)
             InlinePanelsSection(emojiEnabled: $settings.inlinePanelEnabled, symbolsEnabled: $settings.symbolPanelEnabled,

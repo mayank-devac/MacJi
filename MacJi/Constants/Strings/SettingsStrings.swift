@@ -19,7 +19,6 @@ enum SettingsStrings {
     static let accessibilityGranted = String(localized: "Granted. The inline panel can see the trigger and insert emoji.")
     static let accessibilityMissing = String(localized: "Needed for the inline panel: MacJi watches for the trigger and types the emoji for you. Keystrokes are never stored or sent.")
     static let grantAccess = String(localized: "Grant Access…")
-    static let secureInputTitle = String(localized: "Secure Input is on")
 
     //////////////////
 

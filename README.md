@@ -68,9 +68,9 @@ account and no analytics.
   picker's extra tabs can be turned off on their own. With all typing features off, MacJi doesn't
   watch the keyboard at all.
 - **Shared recents.** What you insert inline and what you copy from the picker go into one list.
-- **Tells you when it can't work.** When a password field or another app turns on Secure Input,
-  macOS hides every keystroke from every app. MacJi says which app is holding it and how to release
-  it, rather than failing silently.
+- **Tells you when it can't work.** When another app in the background holds Secure Input, macOS
+  hides every keystroke from every app. MacJi's menu-bar rocket turns into a red pause sign, and the
+  menu and Settings show "Paused by …" with a How to fix… button. No pop-up notifications.
 - **Updates itself** with Sparkle. Every update is checked against MacJi's EdDSA signature before it
   installs.
 - **Feedback without an account.** Send a bug or an idea from Settings by email or as a GitHub
@@ -280,7 +280,8 @@ left out and why, and how to type each symbol on a Mac without MacJi.
 | Type | Search by name or keyword |
 | ← ↑ → ↓ | Move the selection |
 | Tab / Shift-Tab | Next / previous category |
-| ⌘1 ⌘2 ⌘3 | Emoji, Symbols or Emoticons tab |
+| ⌘1 ⌘2 ⌘3 | Emoji, Symbols or Emoticons mode |
+| Mode button (left of the search field) | Click for the next mode, Shift-click for the previous one, hold or right-click to choose from all |
 | Return | Copy the emoji and close |
 | Option-Return | Copy the emoji and keep the picker open |
 | Esc | Clear the search, then close |
@@ -299,11 +300,12 @@ Right-click the menu-bar icon for Settings, Check for Updates and Quit.
 MacJi opens Settings the first time it runs. Open it again from the menu-bar icon's right-click menu,
 or open MacJi again from Applications or Spotlight, which also works when the icon is hidden.
 
-- **Accessibility:** status, Grant Access, and a warning while Secure Input is on. Below it,
+- **Accessibility:** status, Grant Access, and "Paused by …" with How to fix… while a background
+  app's Secure Input blocks MacJi. Below it,
   **Open at login**.
 - **Emoji Picker:** record a different shortcut, or reset it to ⌃⌥⌘Space. If macOS or another
   app already uses the keys you press, MacJi saves them and warns you instead of triggering that app. Show or
-  hide the Symbols and Emoticons tabs.
+  hide the Symbols and Emoticons modes.
 - **Inline Panels:** turn the emoji and symbol panels on or off and change their triggers (up to
   four characters, with a symbol such as `:` or `#` so they never fire inside ordinary words; no
   trigger may contain another). Turn frequency ranking on or off.
