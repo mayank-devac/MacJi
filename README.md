@@ -61,11 +61,11 @@ account and no analytics.
   such as `[x]` or `(v)` → ✓ ✔ ☑. Typing a spelling gives the first output, and searching the name
   in any panel or the picker (`::check`) shows them all.
 - **Emoji picker.** Click the menu-bar icon or press **⌃⌥⌘Space** from any app. Search, browse by
-  category or pick from your recents with the keyboard alone, on the Emoji, Symbols and Emoticons
-  tabs. If the icon is hidden, the picker opens at your caret, or at the pointer when the app
+  category or pick from your recents with the keyboard alone. One button left of the search box
+  switches Emoji, Symbols and Emoticons. If the icon is hidden, the picker opens at your caret, or at the pointer when the app
   doesn't report a caret.
 - **Every feature has a switch.** Each panel, emoticon suggestions, aliases, alias search and the
-  picker's extra tabs can be turned off on their own. With all typing features off, MacJi doesn't
+  picker's extra modes can be turned off on their own. With all typing features off, MacJi doesn't
   watch the keyboard at all.
 - **Shared recents.** What you insert inline and what you copy from the picker go into one list.
 - **Tells you when it can't work.** When another app in the background holds Secure Input, macOS
@@ -256,7 +256,7 @@ left out and why, and how to type each symbol on a Mac without MacJi.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots_by_agent/picker-dark.png">
-    <img src="assets/screenshots_by_agent/picker-light.png" width="360" alt="The MacJi picker under its menu-bar icon, with Emoji, Symbols and Emoticons tabs, recently used emoji and the rocket selected">
+    <img src="assets/screenshots_by_agent/picker-light.png" width="360" alt="The MacJi picker under its menu-bar icon, with the mode button beside the search field, recently used emoji and the rocket selected">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots_by_agent/picker-search-dark.png">
@@ -266,11 +266,11 @@ left out and why, and how to type each symbol on a Mac without MacJi.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots_by_agent/picker-symbols-dark.png">
-    <img src="assets/screenshots_by_agent/picker-symbols-light.png" width="360" alt="The picker's Symbols tab with its category bar and the arrows">
+    <img src="assets/screenshots_by_agent/picker-symbols-light.png" width="360" alt="The picker in Symbols mode with its category bar and the arrows">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots_by_agent/picker-emoticons-dark.png">
-    <img src="assets/screenshots_by_agent/picker-emoticons-light.png" width="360" alt="The picker's Emoticons tab listing emoticons and kaomoji one per row">
+    <img src="assets/screenshots_by_agent/picker-emoticons-light.png" width="360" alt="The picker in Emoticons mode listing emoticons and kaomoji one per row">
   </picture>
 </p>
 
@@ -293,7 +293,7 @@ Right-click the menu-bar icon for Settings, Check for Updates and Quit.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots_by_agent/settings-dark.png">
-    <img src="assets/screenshots_by_agent/settings-light.png" width="420" alt="MacJi Settings: Accessibility status, Open at login, picker shortcut and tabs, emoji and symbol panel switches and triggers">
+    <img src="assets/screenshots_by_agent/settings-light.png" width="420" alt="MacJi Settings: Accessibility status, Open at login, picker shortcut and modes, emoji and symbol panel switches and triggers">
   </picture>
 </p>
 
