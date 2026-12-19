@@ -4,8 +4,9 @@
 //
 //  Created: 2026-11-26
 //  The menu-bar icon: a click opens the picker, a right-click (or Control-click) opens a menu
-//  with Settings, Check for Updates and Quit. While another app's Secure Input pauses MacJi the
-//  rocket turns into a red pause sign and the menu leads with "Paused by …" and How to fix….
+//  with Pause, Settings, Check for Updates and Quit. Paused from that menu the rocket becomes a
+//  pause sign; while another app's Secure Input pauses MacJi it is a red pause sign and the menu
+//  leads with "Paused by …" and How to fix….
 //  Ported from Octopus: octopus/UI/EmojiPicker/EmojiPickerController.swift
 //
 
@@ -20,6 +21,10 @@ final class StatusItemController: NSObject {
     /// The icon was shown or hidden, including by the user ⌘-dragging it out of the menu bar.
     var onVisibilityChanged: (Bool) -> Void = { _ in }
     var onShowSecureInputHelp: (SecureInputHolder) -> Void = { _ in }
+    /// The user chose Pause (`true`) or Resume (`false`) in the menu.
+    var onSetPausedByUser: (Bool) -> Void = { _ in }
+    /// The menu is about to open, so "Paused by …" can be re-read first.
+    var onMenuWillOpen: () -> Void = {}
 
     private enum State {
         case removed
@@ -28,10 +33,12 @@ final class StatusItemController: NSObject {
 
     private var state = State.removed
     private var pausedBy: SecureInputHolder?
+    private var pausedByUser = false
     private lazy var menu = makeMenu()
     private let pausedItem = NSMenuItem()
     private let howToFixItem = NSMenuItem()
     private let pausedSeparator = NSMenuItem.separator()
+    private let pauseItem = NSMenuItem()
 
     /// The icon's button while it is shown; the picker hangs under it.
     var visibleButton: NSStatusBarButton? {
@@ -71,9 +78,10 @@ final class StatusItemController: NSObject {
     //////////////////
 
     ////////////////////
-    //// Paused by another app's Secure Input
+    //// Paused by the user or by another app's Secure Input
     /// The red pause sign is the one coloured menu-bar image, so it reads as "stopped" at a glance;
-    // the rocket is a template and takes the menu bar's own colour.
+    /// the rocket and the user's own pause sign are templates and take the menu bar's own colour.
+    // The composition root reports no holder while the user has paused, since no key is read then.
 
     func setPaused(by holder: SecureInputHolder?) {
         guard holder != pausedBy else { return }
@@ -81,11 +89,23 @@ final class StatusItemController: NSObject {
         showPauseState()
     }
 
+    func setPausedByUser(_ paused: Bool) {
+        guard paused != pausedByUser else { return }
+        pausedByUser = paused
+        showPauseState()
+    }
+
     private func showPauseState() {
         if let button = item?.button {
-            button.image = pausedBy.map(Self.pausedImage(for:)) ?? Self.rocketImage()
-            button.toolTip = pausedBy.map { PermissionStrings.pausedBy($0.name) } ?? MenuBarStrings.iconHelp
+            if pausedByUser {
+                button.image = Self.userPausedImage()
+                button.toolTip = MenuBarStrings.pausedHelp
+            } else {
+                button.image = pausedBy.map(Self.pausedImage(for:)) ?? Self.rocketImage()
+                button.toolTip = pausedBy.map { PermissionStrings.pausedBy($0.name) } ?? MenuBarStrings.iconHelp
+            }
         }
+        pauseItem.title = pausedByUser ? MenuBarStrings.resume : MenuBarStrings.pause
         let title = pausedBy.map { PermissionStrings.pausedBy($0.name) } ?? ""
         pausedItem.attributedTitle = NSAttributedString(string: title, attributes: [.foregroundColor: NSColor(Palette.paused)])
         [pausedItem, howToFixItem, pausedSeparator].forEach { $0.isHidden = pausedBy == nil }
@@ -98,6 +118,12 @@ final class StatusItemController: NSObject {
         return image
     }
 
+    private static func userPausedImage() -> NSImage? {
+        let image = NSImage(systemSymbolName: SymbolNames.menuBarUserPaused, accessibilityDescription: MenuBarStrings.pausedHelp)
+        image?.isTemplate = true
+        return image
+    }
+
     private static func pausedImage(for holder: SecureInputHolder) -> NSImage? {
         let colours = NSImage.SymbolConfiguration(paletteColors: [.white, NSColor(Palette.paused)])
         let image = NSImage(systemSymbolName: SymbolNames.menuBarPaused,
@@ -106,6 +132,8 @@ final class StatusItemController: NSObject {
         image?.isTemplate = false
         return image
     }
+
+    @objc private func togglePause() { onSetPausedByUser(!pausedByUser) }
 
     @objc private func showSecureInputHelp() {
         guard let pausedBy else { return }
@@ -143,6 +171,7 @@ final class StatusItemController: NSObject {
 
     private func showMenu() {
         guard let item, let button = item.button else { return }
+        onMenuWillOpen()
         item.menu = menu
         button.performClick(nil)
         item.menu = nil
@@ -160,6 +189,10 @@ final class StatusItemController: NSObject {
         howToFixItem.title = PermissionStrings.howToFix
         menu.addItem(pausedSeparator)
         menu.addItem(menuItem(MenuBarStrings.openPicker, #selector(openPickerFromMenu)))
+        pauseItem.target = self
+        pauseItem.action = #selector(togglePause)
+        pauseItem.title = MenuBarStrings.pause
+        menu.addItem(pauseItem)
         menu.addItem(.separator())
         menu.addItem(menuItem(MenuBarStrings.settings, #selector(openSettings), key: ","))
         menu.addItem(menuItem(MenuBarStrings.checkForUpdates, #selector(checkForUpdates)))

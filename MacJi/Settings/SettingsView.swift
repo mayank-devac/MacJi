@@ -49,7 +49,7 @@ struct SettingsView: View {
     private var mainPage: some View {
         Form {
             PermissionSection(accessibilityGranted: permissions.accessibilityGranted,
-                              secureInputHolder: permissions.secureInputHolder,
+                              secureInputHolder: settings.watchesNoTyping ? nil : permissions.secureInputHolder,
                               onGrantAccess: onGrantAccess,
                               onHowToFix: { SecureInputHelp.show(for: $0) })
             LoginItemSection(loginItem: loginItem)

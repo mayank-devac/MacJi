@@ -6,6 +6,10 @@ Write notes under **Unreleased**; `scripts/bump-version.sh` moves them under a d
 
 ## [Unreleased]
 
+### Added
+- ⏸️ Pause MacJi in the menu-bar menu: the inline panels, autocomplete and aliases stop until you
+  choose Resume MacJi or relaunch. The picker keeps working.
+
 ### Changed
 - 🚀 New app icon: a rocket on a blue tile. The menu-bar icon is a rocket too.
 - 🔁 One mode button left of the picker's search field replaces the Emoji / Symbols / Emoticons
@@ -82,7 +86,7 @@ Symbols, emoticons and your own aliases 🔣
   hide the ones you never want to see, and add your own with several spellings and outputs.
   Emoticon aliases such as `:)` → 🙂 start off; turn on the ones you want.
 - 🔎 Your aliases show first when you search any panel or the picker, by name.
-- 🧭 Emoji, Symbols and Emoticons tabs in the picker (⌘1–⌘3), each with its own recents.
+- 🧭 Emoji, Symbols and Emoticonss in the picker (⌘1–⌘3), each with its own recents.
 - 🌠 The panels list the glyphs you use most first.
 
 ### Changed

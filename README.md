@@ -287,7 +287,9 @@ left out and why, and how to type each symbol on a Mac without MacJi.
 | Option-Return | Copy the emoji and keep the picker open |
 | Esc | Clear the search, then close |
 
-Right-click the menu-bar icon for Settings, Check for Updates and Quit.
+Right-click the menu-bar icon for Pause MacJi, Settings, Check for Updates and Quit. Pause turns
+off the inline panels, autocomplete and aliases until you choose Resume MacJi (or relaunch); the
+picker keeps working, and the rocket shows a pause sign meanwhile.
 
 ## Settings
 

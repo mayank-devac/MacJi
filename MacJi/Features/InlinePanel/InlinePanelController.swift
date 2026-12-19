@@ -13,6 +13,9 @@ import AppKit
 
 @MainActor
 final class InlinePanelController {
+    /// Called for every key the tap sees, inside the tap callback: it must stay cheap.
+    var onKeyReachedTap: () -> Void = {}
+
     private let monitor = InlineInputMonitor()
     private let model = InlinePanelModel()
     private let recents: GlyphRecents
@@ -37,7 +40,10 @@ final class InlinePanelController {
     }
 
     func start() {
-        monitor.onKeyDown = { [weak self] in self?.handleKeyDown($0, $1, $2, route: $3) ?? false }
+        monitor.onKeyDown = { [weak self] in
+            self?.onKeyReachedTap()
+            return self?.handleKeyDown($0, $1, $2, route: $3) ?? false
+        }
         monitor.onInterrupted = { [weak self] in self?.send(.interrupted) }
         // Switching apps moves the caret; it is also a cheap moment to retry the tap after
         // Accessibility was granted.

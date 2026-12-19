@@ -129,6 +129,9 @@ struct PickerModeButton: View {
             pressed = false
             clearRing()
             showAllModes()
+            // `popUp` returns once the menu closes. The menu took the mouse-up, so SwiftUI may
+            // never end this press; with the button up it is over, and the next click must count.
+            if NSEvent.pressedMouseButtons == 0 { endPress() }
         }
     }
 
@@ -154,6 +157,8 @@ struct PickerModeButton: View {
             ActionMenu.Item(title: "\(mode.modeGlyph)  \(mode.title)", isChecked: mode == tab,
                             commandKey: String(index + 1)) { onSelect(mode) }
         }
-        ActionMenu(items).popUpAtPointer()
+        // The menu rows hold their target weakly, so keep it alive until `popUp` returns.
+        let menu = ActionMenu(items)
+        withExtendedLifetime(menu) { menu.popUpAtPointer() }
     }
 }

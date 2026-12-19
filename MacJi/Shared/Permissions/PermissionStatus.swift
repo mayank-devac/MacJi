@@ -18,6 +18,9 @@ final class PermissionStatus: ObservableObject {
 
     private var observers: [(center: NotificationCenter, token: NSObjectProtocol)] = []
     private var secureInputCheck: Task<Void, Never>?
+    /// The last app in front other than MacJi. With the picker or Settings in front, a password
+    /// field still focused in the app the user came from is not a background lock.
+    private var workingAppPID: pid_t?
 
     ////////////////////
     //// Observe instead of polling
@@ -69,14 +72,24 @@ final class PermissionStatus: ObservableObject {
         }
     }
 
+    /// A key reached MacJi's tap, which no key does while any app holds Secure Input, so a
+    /// "Paused by …" left from before is re-read on the next turn (never inside the tap callback).
+    func keyReachedTap() {
+        guard secureInputHolder != nil else { return }
+        Task { @MainActor [weak self] in self?.refreshSecureInput() }
+    }
+
     private func refreshAccessibility() {
         let granted = AXIsProcessTrusted()
         if granted != accessibilityGranted { accessibilityGranted = granted }
     }
 
     private func refreshSecureInput() {
-        let frontmost = NSWorkspace.shared.frontmostApplication?.processIdentifier
-        let holder = SecureInput.blocker(SecureInput.holder(), frontmostPID: frontmost)
+        if let frontmost = NSWorkspace.shared.frontmostApplication?.processIdentifier,
+           frontmost != ProcessInfo.processInfo.processIdentifier {
+            workingAppPID = frontmost
+        }
+        let holder = SecureInput.blocker(SecureInput.holder(), frontmostPID: workingAppPID)
         if holder != secureInputHolder { secureInputHolder = holder }
     }
 

@@ -33,6 +33,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                      onQuit: { NSApp.terminate(nil) })
     }
     private var subscriptions: Set<AnyCancellable> = []
+    /// Pause from the menu-bar menu: every typing feature is off until Resume. Not stored, so a
+    /// relaunch always starts MacJi running.
+    private let pausedByUser = CurrentValueSubject<Bool, Never>(false)
     private var launchedAsLoginItem = false
 
     //////////////////
@@ -80,6 +83,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // the AppSettings publishers below: one observation path, no defaults listeners in features.
 
     private func startFeatures() {
+        inlinePanel.onKeyReachedTap = { [weak self] in self?.permissions.keyReachedTap() }
         inlinePanel.start()
         picker.onOpenSettings = { [weak self] in self?.showSettings() }
         picker.start()
@@ -88,14 +92,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem.onCheckForUpdates = { [weak self] in self?.updates.checkForUpdates() }
         statusItem.onVisibilityChanged = { [weak self] visible in self?.settings.showMenuBarIcon = visible }
         statusItem.onShowSecureInputHelp = { SecureInputHelp.show(for: $0) }
+        statusItem.onSetPausedByUser = { [weak self] in self?.pausedByUser.send($0) }
+        statusItem.onMenuWillOpen = { [weak self] in self?.permissions.refresh() }
         statusItem.start(visible: settings.showMenuBarIcon)
         KeyboardShortcuts.onKeyDown(for: .showEmojiPicker) { [weak self] in self?.togglePickerFromShortcut() }
         permissions.start()
         updates.start()
     }
 
-    private func wireSettings() {
-        // @Published emits before the value is stored, so build from the emitted values only.
+    /// @Published emits before the value is stored, so this builds from the emitted values only.
+    private var panelConfigurations: AnyPublisher<InlinePanelConfiguration, Never> {
         Publishers.CombineLatest4(settings.$inlinePanelEnabled, settings.$symbolPanelEnabled,
                                   settings.$emoticonsEnabled, settings.$triggers)
             .combineLatest(settings.$emoticonAutocompleteLength, settings.$rankFrequentlyUsedEmoji)
@@ -105,15 +111,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                          ranksFrequentlyUsed: ranks)
             }
             .removeDuplicates()
-            .sink { [weak self] configuration in self?.inlinePanel.configure(configuration) }
+            .eraseToAnyPublisher()
+    }
+
+    private func wireSettings() {
+        // Paused, the panels get an empty configuration and no aliases, so the tap is removed.
+        panelConfigurations.combineLatest(pausedByUser)
+            .sink { [weak self] configuration, paused in
+                self?.inlinePanel.configure(paused ? InlinePanelConfiguration() : configuration)
+            }
             .store(in: &subscriptions)
         settings.$convertTextAliases.combineLatest(settings.$disabledTextAliases, settings.$hiddenTextAliases,
                                                    settings.$customTextAliases)
-            .sink { [weak self] on, disabled, hidden, custom in
+            .combineLatest(pausedByUser)
+            .sink { [weak self] aliasSettings, paused in
+                let (on, disabled, hidden, custom) = aliasSettings
                 let active = ActiveTextAliases.make(builtIn: TextAliasCatalog.all, custom: custom,
                                                     disabled: disabled.union(hidden))
-                self?.inlinePanel.setTextAliases(on ? active : [])
+                self?.inlinePanel.setTextAliases(on && !paused ? active : [])
             }
+            .store(in: &subscriptions)
+        pausedByUser.removeDuplicates()
+            .sink { [weak self] paused in self?.statusItem.setPausedByUser(paused) }
             .store(in: &subscriptions)
         settings.$showAliasesInSearch.combineLatest(settings.$customTextAliases, settings.$disabledTextAliases)
             .sink { [weak self] shown, custom, disabled in
@@ -135,12 +154,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         permissions.$accessibilityGranted.removeDuplicates().dropFirst()
             .sink { [weak self] _ in self?.inlinePanel.retryListening() }
             .store(in: &subscriptions)
-        // Nothing is paused while every typing feature is off: MacJi isn't reading keys then.
-        permissions.$secureInputHolder.removeDuplicates()
-            .sink { [weak self] holder in
-                guard let self else { return }
-                statusItem.setPaused(by: settings.watchesNoTyping ? nil : holder)
-            }
+        // Nothing is paused by Secure Input while every typing feature is off or the user paused
+        // MacJi: it isn't reading keys then. Turning a feature on or off re-checks it too.
+        panelConfigurations.map(\.watchesTyping)
+            .combineLatest(settings.$convertTextAliases, permissions.$secureInputHolder, pausedByUser)
+            .map { panelsWatch, aliasesOn, holder, paused in !paused && (panelsWatch || aliasesOn) ? holder : nil }
+            .removeDuplicates()
+            .sink { [weak self] holder in self?.statusItem.setPaused(by: holder) }
             .store(in: &subscriptions)
     }
 

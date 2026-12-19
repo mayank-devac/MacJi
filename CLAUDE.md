@@ -51,6 +51,9 @@ MacJi is an open-source macOS menu-bar app for emoji. Its features:
    (`FeedbackReport`). MacJi itself sends nothing. Technical details
    (`FeedbackDetails`) are opt-in and anonymous. The website's `WEB/feedback.html` does the same in
    the browser (`WEB/js/feedback.js`).
+9. **Pause** – the menu-bar menu's Pause MacJi / Resume MacJi (`StatusItemController`,
+   `pausedByUser` in `AppDelegate`, never stored) turns off the panels, autocomplete and aliases,
+   so the tap is removed; the picker keeps working and the rocket shows a pause sign.
 
 ## Feedback rules
 

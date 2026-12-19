@@ -16,10 +16,6 @@ struct EmojiPickerView: View {
     let onOpenSettings: () -> Void
     @FocusState private var searchFocused: Bool
 
-    private func columns(for tab: PickerTab) -> [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: PickerMetrics.gridSpacing), count: tab.columnCount)
-    }
-
     private var showsModeButton: Bool { model.visibleTabs.count > 1 }
 
     var body: some View {
@@ -103,8 +99,10 @@ struct EmojiPickerView: View {
 
     ////////////////////
     //// Grid
-    /// A new category starts at the top; arrow keys scroll the selection into view. Each group
-    /// has its own grid, because a search can list emoticon rows below emoji cells.
+    /// A new category starts at the top; arrow keys scroll the selection into view. Every row is a
+    /// direct child of the lazy stack, identified by its first slot: `scrollTo` finds only those
+    /// ids before a row is built, not a cell inside a nested lazy grid. Rows follow their group's
+    /// tab, because a search can list emoticon rows below emoji cells.
     // Indicators are hidden: a legacy (always-visible) scroller would cover the last column.
 
     private var grid: some View {
@@ -121,7 +119,9 @@ struct EmojiPickerView: View {
             .scrollIndicators(.never)
             .id(PickerGridID(tab: model.tab, filter: model.currentCategoryID))
             .onChange(of: model.selection) { _, slot in
-                if let slot { proxy.scrollTo(slot) }
+                guard let slot, let row = EmojiPickerModel.grid(for: model.groups).first(where: { $0.contains(slot) }),
+                      let rowID = row.first else { return }
+                proxy.scrollTo(rowID)
             }
         }
         .overlay {
@@ -134,14 +134,20 @@ struct EmojiPickerView: View {
 
     private func section(_ group: PickerGroup) -> some View {
         Section {
-            LazyVGrid(columns: columns(for: group.tab), spacing: PickerMetrics.gridSpacing) {
-                ForEach(group.glyphs) { glyph in
-                    let slot = PickerSlot(group: group.title, text: glyph.text)
-                    cell(for: glyph, in: group.tab, isSelected: model.selection == slot) {
-                        model.selection = slot
-                        model.pick(glyph)
+            ForEach(PickerGridRow.rows(of: group)) { row in
+                HStack(spacing: PickerMetrics.gridSpacing) {
+                    ForEach(row.glyphs) { glyph in
+                        let slot = PickerSlot(group: group.title, text: glyph.text)
+                        cell(for: glyph, in: group.tab, isSelected: model.selection == slot) {
+                            model.selection = slot
+                            model.pick(glyph)
+                        }
+                        .frame(maxWidth: .infinity)
                     }
-                    .id(slot)
+                    // A short last row keeps the columns of the rows above it.
+                    ForEach(row.glyphs.count..<group.tab.columnCount, id: \.self) { _ in
+                        Color.clear.frame(maxWidth: .infinity)
+                    }
                 }
             }
         } header: {
@@ -230,4 +236,16 @@ struct EmojiPickerView: View {
 private struct PickerGridID: Hashable {
     let tab: PickerTab
     let filter: String?
+}
+
+/// One drawn row of a group, identified by its first slot so `scrollTo` can reach it unbuilt.
+private struct PickerGridRow: Identifiable {
+    let id: PickerSlot
+    let glyphs: [Glyph]
+
+    static func rows(of group: PickerGroup) -> [PickerGridRow] {
+        GlyphGrid.rows(of: group.glyphs, columns: group.tab.columnCount).compactMap { glyphs in
+            glyphs.first.map { PickerGridRow(id: PickerSlot(group: group.title, text: $0.text), glyphs: glyphs) }
+        }
+    }
 }
