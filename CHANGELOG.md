@@ -6,6 +6,8 @@ Write notes under **Unreleased**; `scripts/bump-version.sh` moves them under a d
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-19
+
 ### Added
 - ⏸️ Pause MacJi in the menu-bar menu: the inline panels, autocomplete and aliases stop until you
   choose Resume MacJi or relaunch. The picker keeps working, and the rocket becomes a yellow
