@@ -277,11 +277,27 @@
   function release() {
     el.classList.remove("down");
   }
+  //// Hide the fake pointer and restore the system cursor when the pointer leaves, a menu opens,
+  //// or the window/tab loses focus so the dot never stays frozen on screen.
+  function hide() {
+    away = true;
+    seen = false;
+    hover = { mode: "dot" };
+    under = null;
+    stale = false;
+    el.classList.remove("down");
+    root.classList.remove("fx-cursor");
+    write("opacity", "0");
+    wake();
+  }
   document.addEventListener("pointerup", release);
   document.addEventListener("pointercancel", release);
-  root.addEventListener("pointerleave", function () {
-    away = true;
-    wake();
+  root.addEventListener("pointerleave", hide);
+  window.addEventListener("blur", hide);
+  window.addEventListener("pagehide", hide);
+  document.addEventListener("contextmenu", hide);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) hide();
   });
 
   //////////////////

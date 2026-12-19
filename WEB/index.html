@@ -25,7 +25,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://mayank-devac.github.io/MacJi/">
   <link rel="preconnect" href="https://api.github.com" crossorigin>
-  <link rel="icon" type="image/png" href="assets/icon/favicon-64.png">
+  <link rel="icon" type="image/png" href="assets/icon/rocket-favicon-64.png">
   <link rel="apple-touch-icon" href="assets/icon/icon-256.png">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/home.css">
@@ -48,9 +48,7 @@
   <a class="skip" href="#main">Skip to content</a>
 
   <header class="nav">
-    <a class="brand" href="./" aria-label="MacJi home">
-      <img src="assets/icon/icon-256.webp" alt="" width="30" height="30">MacJi
-    </a>
+    <a class="brand" href="./" aria-label="MacJi home">MacJi</a>
     <nav class="nav-links" aria-label="Sections">
       <a href="#features">Features</a>
       <a href="#shortcuts">Shortcuts</a>
@@ -85,7 +83,7 @@
           <span class="h1-line">Emoji anywhere</span>
           <span class="h1-line"><span class="h1-accent">you type.</span><span class="caret" aria-hidden="true"></span></span>
         </h1>
-        <p class="lede rise d1">Type <code>::rocket</code> in any Mac app, press Return, and it becomes 🚀. Symbols, emoticons and aliases too.</p>
+        <p class="lede rise d1">Type <code>::rocket</code> in any app and hit Return → 🚀. Works for symbols, emoticons, and shortcuts too.</p>
         <div class="cta rise d2">
           <a class="btn" href="thank-you.html" data-fx="6">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -151,78 +149,130 @@
     <ul class="strip" aria-label="At a glance">
       <li><span aria-hidden="true">🆓</span> Free forever</li>
       <li><span aria-hidden="true">🔓</span> MIT licensed</li>
-      <li><span aria-hidden="true">🙈</span> No analytics</li>
+      <li><span aria-hidden="true">🙈</span> No telemetry</li>
       <li><span aria-hidden="true">👤</span> No account</li>
-      <li><span aria-hidden="true">🪶</span> Menu bar only</li>
     </ul>
 
-    <!-- //// Bento: the picker and friends -->
+    <!-- //// Section 1: Type it inline -->
     <section class="section" id="features">
       <header class="section-head">
-        <h2>Type it inline, <br class="wide">or pick it from the menu&nbsp;bar.</h2>
-        <p class="section-lede">The inline panel keeps your hands on the keys. The picker is there when you'd rather browse.</p>
+        <h2>Type it inline.</h2>
+        <p class="section-lede">Type a short code anywhere, pick, and press Return.</p>
       </header>
 
-      <div class="bento">
-        <article class="card reveal">
+      <div class="bento bento-inline">
+        <article class="card card-wide card-featured reveal">
           <div class="card-text">
-            <h3>Emoji picker</h3>
-            <p>Click the menu-bar icon or press <span class="combo"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>Space</kbd></span> from any app. Browse by category, pick from your recents, or search, all from the keyboard.</p>
+            <p class="card-tag"><code>::</code> + word</p>
+            <h3>Emoji inline, anywhere</h3>
+            <p>Type <code>::</code> and a word (like <code>::roc</code>) in any app. Press <kbd>↩</kbd> to insert, or <kbd>⇧</kbd><kbd>↩</kbd> to copy.</p>
           </div>
-          <figure class="shot">
-            <img class="shot-light" src="assets/screenshots/picker-light.webp" alt="The MacJi picker under its menu-bar icon, showing recently used emoji and the Smileys category" width="832" height="1048" loading="lazy" decoding="async">
-            <img class="shot-dark" src="assets/screenshots/picker-dark.webp" alt="The MacJi picker in dark mode, showing recently used emoji and the Smileys category" width="832" height="1048" loading="lazy" decoding="async">
+          <figure class="shot shot-landscape shot-featured">
+            <img class="shot-light" src="assets/screenshots/inline-panel-light-anim.webp" alt="Typing ::roc in a note opens the MacJi inline panel and replaces it with a rocket emoji" width="880" height="623" loading="lazy" decoding="async">
+            <img class="shot-dark" src="assets/screenshots/inline-panel-dark-anim.webp" alt="Typing ::roc in a note in dark mode opens the MacJi inline panel and replaces it with a rocket emoji" width="880" height="623" loading="lazy" decoding="async">
           </figure>
         </article>
 
         <article class="card reveal">
           <div class="card-text">
-            <h3>Search that guesses right</h3>
-            <p>Ranked like you think: exact names first, then names that start with what you typed, then everything else. <code>heart</code> finds ❤️ before 💔. One button beside the search box switches Emoji, Symbols and Emoticons: click for the next, hold to pick, or press <kbd>⌘</kbd><kbd>1</kbd>–<kbd>3</kbd>.</p>
-          </div>
-          <figure class="shot">
-            <img class="shot-light" src="assets/screenshots/picker-search-light.webp" alt="The picker searching for heart, with Red Heart as the best match" width="832" height="1048" loading="lazy" decoding="async">
-            <img class="shot-dark" src="assets/screenshots/picker-search-dark.webp" alt="The picker searching for heart in dark mode, with Red Heart as the best match" width="832" height="1048" loading="lazy" decoding="async">
-          </figure>
-        </article>
-
-        <article class="card reveal">
-          <div class="card-text">
+            <p class="card-tag"><code>##</code> + word</p>
             <h3>Symbols with <code>##</code></h3>
-            <p>More than 2,000 arrows, math, currency, Greek letters and keyboard symbols. <code>##rarr</code> gives →, <code>##euro</code> €, <code>##cmd</code> ⌘. <kbd>⇥</kbd> steps through the categories.</p>
+            <p>Type <code>##</code> for 2,000+ arrows, math, currency and keys. Try <code>##rarr</code> →, <code>##euro</code> €, or <code>##cmd</code> ⌘.</p>
           </div>
-          <figure class="shot">
-            <img class="shot-light" src="assets/screenshots/symbol-panel-light.webp" alt="Typing ##rarr opens the Symbols panel with its category bar and the rightwards arrow selected" width="1576" height="1116" loading="lazy" decoding="async">
-            <img class="shot-dark" src="assets/screenshots/symbol-panel-dark.webp" alt="The Symbols panel in dark mode with the rightwards arrow selected" width="1576" height="1116" loading="lazy" decoding="async">
+          <figure class="shot shot-landscape">
+            <img class="shot-light" src="assets/screenshots/symbol-panel-light-anim.webp" alt="Typing ##rarr opens the Symbols panel and inserts the rightwards arrow" width="880" height="623" loading="lazy" decoding="async">
+            <img class="shot-dark" src="assets/screenshots/symbol-panel-dark-anim.webp" alt="Typing ##rarr in dark mode opens the Symbols panel and inserts the rightwards arrow" width="880" height="623" loading="lazy" decoding="async">
           </figure>
         </article>
 
         <article class="card reveal">
           <div class="card-text">
+            <p class="card-tag"><code>^_^</code></p>
             <h3>Emoticons as you type</h3>
-            <p>Start one, <code>^_</code> or <code>o_</code>, and MacJi suggests the rest from over 450 emoticons and kaomoji. Code like <code>((</code> or <code>&gt;=</code> never sets it off.</p>
+            <p>Start typing <code>^_</code> or <code>o_</code> to see 450+ emoticons and kaomoji. Ignores code like <code>((</code> or <code>&gt;=</code>.</p>
           </div>
-          <figure class="shot">
-            <img class="shot-light" src="assets/screenshots/emoticon-panel-light.webp" alt="Typing ^_ suggests ^_^ and ^_~ in the Emoticons panel" width="1576" height="1116" loading="lazy" decoding="async">
-            <img class="shot-dark" src="assets/screenshots/emoticon-panel-dark.webp" alt="Emoticon suggestions in dark mode" width="1576" height="1116" loading="lazy" decoding="async">
+          <figure class="shot shot-landscape">
+            <img class="shot-light" src="assets/screenshots/emoticon-panel-light-anim.webp" alt="Typing ^_ suggests ^_^ and ^_~ in the Emoticons panel" width="880" height="623" loading="lazy" decoding="async">
+            <img class="shot-dark" src="assets/screenshots/emoticon-panel-dark-anim.webp" alt="Emoticon suggestions in dark mode" width="880" height="623" loading="lazy" decoding="async">
           </figure>
         </article>
 
         <article class="card card-wide reveal">
           <div class="card-text">
+            <p class="card-tag"><code>-&gt;</code> → <code>!=</code> ≠</p>
             <h3>Aliases, built in and your own</h3>
-            <p><code>-&gt;</code> becomes →, <code>!=</code> ≠ and <code>(c)</code> © the moment you type the last character. Turn any off, hide the ones you never use, or add your own with several spellings and outputs. They show up first when you search.</p>
+            <p>Type <code>-&gt;</code> for →, <code>!=</code> for ≠, or <code>(c)</code> for © automatically. Turn any off or add your own.</p>
           </div>
           <figure class="shot shot-settings">
             <img class="shot-light" src="assets/screenshots/aliases-page-light.webp" alt="The Aliases page: your Long arrow alias with edit and delete buttons, then the built-in arrows with hide buttons and switches" width="1136" height="1296" loading="lazy" decoding="async">
             <img class="shot-dark" src="assets/screenshots/aliases-page-dark.webp" alt="The Aliases page in dark mode" width="1136" height="1296" loading="lazy" decoding="async">
           </figure>
         </article>
+      </div>
+    </section>
 
+    <!-- //// Section 2: Menu bar picker -->
+    <section class="section" id="menu-bar">
+      <header class="section-head">
+        <h2>Menu bar picker.</h2>
+        <p class="section-lede">Or browse from the menu bar. Click the icon or press <span class="combo"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>Space</kbd></span>.</p>
+      </header>
+
+      <div class="bento bento-picker">
+        <article class="card reveal">
+          <div class="card-text">
+            <p class="card-tag"><kbd>⌘</kbd><kbd>1</kbd> Emoji</p>
+            <h3>Emoji picker</h3>
+            <p>Browse by category or recents. Press <kbd>↩</kbd> to copy.</p>
+          </div>
+          <figure class="shot shot-picker">
+            <img class="shot-light" src="assets/screenshots/picker-light.webp" alt="The MacJi picker under its menu-bar icon, showing recently used emoji and the Smileys category" width="832" height="1108" loading="lazy" decoding="async">
+            <img class="shot-dark" src="assets/screenshots/picker-dark.webp" alt="The MacJi picker in dark mode, showing recently used emoji and the Smileys category" width="832" height="1108" loading="lazy" decoding="async">
+          </figure>
+        </article>
+
+        <article class="card reveal">
+          <div class="card-text">
+            <p class="card-tag">Ranked search</p>
+            <h3>Search that guesses right</h3>
+            <p>Exact matches come first — <code>heart</code> finds ❤️ before 💔. Switch tabs with <kbd>⌘</kbd><kbd>1</kbd>–<kbd>3</kbd>.</p>
+          </div>
+          <figure class="shot shot-picker">
+            <img class="shot-light" src="assets/screenshots/picker-search-light.webp" alt="The picker searching for heart, with Red Heart as the best match" width="832" height="1108" loading="lazy" decoding="async">
+            <img class="shot-dark" src="assets/screenshots/picker-search-dark.webp" alt="The picker searching for heart in dark mode, with Red Heart as the best match" width="832" height="1108" loading="lazy" decoding="async">
+          </figure>
+        </article>
+
+        <article class="card reveal">
+          <div class="card-text">
+            <p class="card-tag"><kbd>⌘</kbd><kbd>2</kbd> Symbols</p>
+            <h3>Symbols by category</h3>
+            <p>Browse 2,000+ arrows, math, currency and keys. Press <kbd>⇥</kbd> for categories, <kbd>↩</kbd> to copy.</p>
+          </div>
+          <figure class="shot shot-picker">
+            <img class="shot-light" src="assets/screenshots/picker-symbols-light.webp" alt="The MacJi picker Symbols tab showing arrows and category icons" width="832" height="1108" loading="lazy" decoding="async">
+            <img class="shot-dark" src="assets/screenshots/picker-symbols-dark.webp" alt="The MacJi picker Symbols tab in dark mode showing arrows and category icons" width="832" height="1108" loading="lazy" decoding="async">
+          </figure>
+        </article>
+
+        <article class="card reveal">
+          <div class="card-text">
+            <p class="card-tag"><kbd>⌘</kbd><kbd>3</kbd> Emoticons</p>
+            <h3>Emoticons &amp; kaomoji</h3>
+            <p>450+ emoticons and kaomoji grouped by mood. Search and press <kbd>↩</kbd> to copy.</p>
+          </div>
+          <figure class="shot shot-picker">
+            <img class="shot-light" src="assets/screenshots/picker-emoticons-light.webp" alt="The MacJi picker Emoticons tab showing kaomoji under the Happy category" width="832" height="1108" loading="lazy" decoding="async">
+            <img class="shot-dark" src="assets/screenshots/picker-emoticons-dark.webp" alt="The MacJi picker Emoticons tab in dark mode showing kaomoji under the Happy category" width="832" height="1108" loading="lazy" decoding="async">
+          </figure>
+        </article>
+      </div>
+
+      <div class="bento bento-details">
         <article class="card card-wide reveal">
           <div class="card-text">
             <h3>Settings that fit on one screen</h3>
-            <p>Change the triggers, the picker shortcut and launch at login. Turn each panel, emoticon suggestions and aliases on or off. See whether MacJi has Accessibility access and fix it in one click.</p>
+            <p>Change triggers, shortcuts, and launch at login in one place. One click fixes Accessibility permissions.</p>
           </div>
           <figure class="shot shot-settings">
             <img class="shot-light" src="assets/screenshots/settings-light.webp" alt="MacJi Settings with the inline panel, picker shortcut and permission status" width="1136" height="1296" loading="lazy" decoding="async">
@@ -268,7 +318,7 @@
     <!-- //// Shortcuts -->
     <section class="section" id="shortcuts">
       <header class="section-head">
-        <h2>Every emoji is a few keys&nbsp;away.</h2>
+        <h2>Every emoji is few keys&nbsp;away.</h2>
       </header>
       <div class="keys reveal">
         <div class="keys-card">
@@ -338,17 +388,17 @@
         <li>
           <span class="step-num" aria-hidden="true">1</span>
           <h3>Download</h3>
-          <p>Get the latest <code data-release="file">MacJi.dmg</code> and drag MacJi into Applications.</p>
+          <p>Download <code data-release="file">MacJi.dmg</code> and drag MacJi to Applications.</p>
         </li>
         <li>
           <span class="step-num" aria-hidden="true">2</span>
           <h3>Open it once</h3>
-          <p>MacJi is signed but not notarized, so macOS asks first. Open <b>System&nbsp;Settings → Privacy&nbsp;&amp;&nbsp;Security</b> and click <b>Open&nbsp;Anyway</b>.</p>
+          <p>macOS asks once because MacJi isn't notarized. Go to <b>System&nbsp;Settings → Privacy&nbsp;&amp;&nbsp;Security</b> and click <b>Open&nbsp;Anyway</b>.</p>
         </li>
         <li>
           <span class="step-num" aria-hidden="true">3</span>
           <h3>Allow Accessibility</h3>
-          <p>Settings shows a <b>Grant&nbsp;Access…</b> button with a short drag-to-allow guide. Then type <code>::</code> anywhere.</p>
+          <p>Click <b>Grant&nbsp;Access…</b> in Settings and follow the quick guide. Then type <code>::</code> anywhere.</p>
         </li>
       </ol>
       <details class="details">
@@ -365,7 +415,7 @@
     <!-- //// Closing call to action -->
     <section class="final reveal">
       <img src="assets/icon/icon-256.webp" alt="" width="96" height="96" loading="lazy">
-      <h2>Say it with <span class="glyph">🚀</span>, not&nbsp;“rocket”.</h2>
+      <h2>Say <span class="glyph">😊</span>, not&nbsp;“smile”.</h2>
       <p>Free, open source and ready for your Mac.</p>
       <a class="btn" href="thank-you.html" data-fx="6">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -381,7 +431,7 @@
     <div class="footer-inner">
       <div class="footer-brand">
         <a class="brand" href="./" aria-label="MacJi home">
-          <img src="assets/icon/icon-256.webp" alt="" width="26" height="26">MacJi
+          <img src="assets/icon/rocket-256.webp" alt="" width="26" height="26">MacJi
         </a>
         <p>Emoji anywhere you type. Free and open source.</p>
       </div>

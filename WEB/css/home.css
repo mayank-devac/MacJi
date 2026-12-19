@@ -220,6 +220,48 @@ h1 {
 .card-wide .card-text {
   padding-bottom: clamp(24px, 3vw, 36px);
 }
+.card-featured {
+  padding-bottom: clamp(24px, 3vw, 36px);
+}
+.card-featured .card-text {
+  padding-bottom: 0;
+}
+.card .card-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 8px;
+  color: var(--accent-text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.card-tag code {
+  background: none;
+  padding: 0;
+  color: inherit;
+  font-size: 1em;
+}
+.card-tag kbd {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  margin-right: 0;
+  font-size: 11px;
+}
+.bento-details {
+  margin-top: 20px;
+}
+.shot-landscape {
+  width: min(100%, 480px);
+}
+.shot-featured {
+  width: min(100%, 540px);
+  margin: 0 auto;
+}
+.shot-picker {
+  width: min(100%, 360px);
+}
 .shot-settings {
   align-self: end;
   width: min(100%, 440px);
@@ -583,6 +625,13 @@ h1 {
   }
   .card-wide .card-text {
     padding-bottom: 0;
+  }
+  .card-featured {
+    padding-bottom: clamp(24px, 3vw, 36px);
+  }
+  .shot-landscape,
+  .shot-featured {
+    width: 100%;
   }
   .privacy-intro {
     text-align: center;
